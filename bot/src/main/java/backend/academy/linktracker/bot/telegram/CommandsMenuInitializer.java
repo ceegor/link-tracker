@@ -28,7 +28,7 @@ public class CommandsMenuInitializer {
             log.atDebug().log("Telegram commands menu initialization is disabled");
             return;
         }
-
+        
         BotCommand[] commands = registry.allSorted().stream()
                 .map(c -> new BotCommand(c.name(), c.description()))
                 .toArray(BotCommand[]::new);
