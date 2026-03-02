@@ -32,7 +32,7 @@ import org.wiremock.spring.EnableWireMock;
 @ActiveProfiles("test")
 @EnableWireMock
 public class TelegramBotBlackboxTest {
-    
+
     private static final Pattern TEXT_PARAM = Pattern.compile("(^|&)text=([^&]*)(&|$)");
 
     @Autowired
