@@ -8,6 +8,8 @@ spring:
     name: bot
 
 app:
+  scrapper:
+    base-url: ${SCRAPPER_BASE_URL:http://localhost:8081}
   telegram:
     url: https://api.telegram.org/bot
     token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
