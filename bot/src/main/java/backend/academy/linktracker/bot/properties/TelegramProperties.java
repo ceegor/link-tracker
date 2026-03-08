@@ -31,4 +31,13 @@ public class TelegramProperties {
     private Duration updateListenerSleep = Duration.ofSeconds(1);
 
     private boolean debug;
+
+    /**
+     * Включает получение обновлений через polling (getUpdates).
+     * В тестовом профиле выключено, чтобы не запускать фоновые запросы к Telegram.
+     * В будущем может быть отключено.
+     */
+    private boolean pollingEnabled = true;
+
+    private boolean commandsMenuEnabled = true;
 }
