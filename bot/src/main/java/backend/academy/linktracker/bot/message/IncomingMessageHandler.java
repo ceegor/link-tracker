@@ -47,7 +47,7 @@ public class IncomingMessageHandler {
 
     public Optional<String> handle(String text, long chatId, long userId) {
         if (text == null || text.isBlank()) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
 
         String trimmed = text.trim();
@@ -84,8 +84,8 @@ public class IncomingMessageHandler {
         if (session instanceof ConversationService.TrackSession ts) {
             return handleTrack(chatId, ts, text);
         }
-        if (session instanceof ConversationService.UntrackSession us) {
-            return handleUntrack(chatId, us, text);
+        if (session instanceof ConversationService.UntrackSession) {
+            return handleUntrack(chatId, text);
         }
         conversationService.clear(chatId);
         return CANCELLED;
@@ -127,7 +127,7 @@ public class IncomingMessageHandler {
         };
     }
 
-    private String handleUntrack(long chatId, ConversationService.UntrackSession session, String text) {
+    private String handleUntrack(long chatId, String text) {
         URI link = parseUri(text);
         if (link == null) {
             return TRACK_BAD_URL;
