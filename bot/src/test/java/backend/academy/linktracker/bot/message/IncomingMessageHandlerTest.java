@@ -1,5 +1,10 @@
 package backend.academy.linktracker.bot.message;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
 import backend.academy.linktracker.bot.command.CommandDispatcher;
 import backend.academy.linktracker.bot.conversation.ConversationService;
 import backend.academy.linktracker.bot.scrapper.ScrapperClient;
@@ -7,18 +12,12 @@ import backend.academy.linktracker.bot.scrapper.ScrapperClientException;
 import backend.academy.linktracker.bot.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.scrapper.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.scrapper.dto.LinkResponse;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 public class IncomingMessageHandlerTest {
 
@@ -40,12 +39,8 @@ public class IncomingMessageHandlerTest {
         conversationService.startTrack(1L);
 
         when(scrapperClient.addLink(eq(1L), any(AddLinkRequest.class)))
-            .thenReturn(new LinkResponse(
-                1L,
-                URI.create("https://github.com/user/repo"),
-                List.of("work"),
-                List.of("java")
-            ));
+                .thenReturn(new LinkResponse(
+                        1L, URI.create("https://github.com/user/repo"), List.of("work"), List.of("java")));
 
         Optional<String> step1 = handler.handle("https://github.com/user/repo", 1L, 10L);
         Optional<String> step2 = handler.handle("work", 1L, 10L);
@@ -71,17 +66,10 @@ public class IncomingMessageHandlerTest {
         conversationService.startTrack(1L);
 
         when(scrapperClient.addLink(eq(1L), any(AddLinkRequest.class)))
-            .thenThrow(new ScrapperClientException(
-                409,
-                new ApiErrorResponse(
-                    "Link already tracked",
-                    "409",
-                    "Conflict",
-                    "duplicate",
-                    List.of()
-                ),
-                null
-            ));
+                .thenThrow(new ScrapperClientException(
+                        409,
+                        new ApiErrorResponse("Link already tracked", "409", "Conflict", "duplicate", List.of()),
+                        null));
 
         Optional<String> step1 = handler.handle("https://github.com/user/repo", 1L, 10L);
         Optional<String> step2 = handler.handle("/skip", 1L, 10L);
@@ -106,8 +94,7 @@ public class IncomingMessageHandlerTest {
     void anotherCommand_duringTrack_cancelPreviousOperation() {
         conversationService.startTrack(1L);
 
-        when(dispatcher.dispatch("/help", 1L, 10L))
-            .thenReturn(Optional.of("/help - Показать список доступных команд"));
+        when(dispatcher.dispatch("/help", 1L, 10L)).thenReturn(Optional.of("/help - Показать список доступных команд"));
 
         Optional<String> result = handler.handle("/help", 1L, 10L);
 
@@ -121,19 +108,17 @@ public class IncomingMessageHandlerTest {
         conversationService.startTrack(1L);
 
         when(scrapperClient.addLink(eq(1L), any(AddLinkRequest.class)))
-            .thenReturn(new LinkResponse(
-                1L,
-                URI.create("https://github.com/user/repo"),
-                List.of(),
-                List.of()
-            ));
+                .thenReturn(new LinkResponse(1L, URI.create("https://github.com/user/repo"), List.of(), List.of()));
 
         Optional<String> step1 = handler.handle("https://github.com/user/repo", 1L, 10L);
         Optional<String> step2 = handler.handle("/skip", 1L, 10L);
         Optional<String> step3 = handler.handle("/skip", 1L, 10L);
 
-        assertThat(step1).hasValueSatisfying(text -> assertThat(text).contains("Пришлите теги"));;
-        assertThat(step2).hasValueSatisfying(text -> assertThat(text).contains("Пришлите фильтры"));;
-        assertThat(step3).hasValueSatisfying(text -> assertThat(text).contains("Ссылка добавлена"));;
+        assertThat(step1).hasValueSatisfying(text -> assertThat(text).contains("Пришлите теги"));
+        ;
+        assertThat(step2).hasValueSatisfying(text -> assertThat(text).contains("Пришлите фильтры"));
+        ;
+        assertThat(step3).hasValueSatisfying(text -> assertThat(text).contains("Ссылка добавлена"));
+        ;
     }
 }

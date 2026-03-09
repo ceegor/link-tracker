@@ -6,8 +6,7 @@ import java.net.URI;
 import java.util.List;
 
 public record LinkUpdate(
-    @NotNull Long id,
-    @NotNull URI url,
-    String description,
-    @NotEmpty List<@NotNull Long> tgChatIds
-) {}
+        @NotNull Long id,
+        @NotNull URI url,
+        String description,
+        @NotEmpty List<@NotNull Long> tgChatIds) {}

@@ -14,10 +14,14 @@ public class UntrackCommand implements BotCommand {
     }
 
     @Override
-    public String name() { return "untrack"; }
+    public String name() {
+        return "untrack";
+    }
 
     @Override
-    public String description() { return "Прекратить отслеживание ссылки"; }
+    public String description() {
+        return "Прекратить отслеживание ссылки";
+    }
 
     @Override
     public String handle(CommandContext context) {

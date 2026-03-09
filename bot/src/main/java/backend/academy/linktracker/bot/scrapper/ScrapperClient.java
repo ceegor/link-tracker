@@ -11,5 +11,6 @@ public interface ScrapperClient {
     ListLinksResponse getLinks(long chatId);
 
     LinkResponse addLink(long chatId, AddLinkRequest request);
+
     LinkResponse removeLink(long chatId, RemoveLinkRequest request);
 }

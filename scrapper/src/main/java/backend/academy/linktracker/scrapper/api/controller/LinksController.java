@@ -6,7 +6,6 @@ import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.domain.service.ScrapperService;
 import jakarta.validation.Valid;
-import jdk.dynalink.linker.LinkRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,17 +34,13 @@ public class LinksController {
 
     @PostMapping
     public ResponseEntity<LinkResponse> add(
-        @RequestHeader(TG_CHAT_HEADER) long chatId,
-        @Valid @RequestBody AddLinkRequest request
-    ) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody AddLinkRequest request) {
         return ResponseEntity.ok(service.addLink(chatId, request));
     }
 
     @DeleteMapping
     public ResponseEntity<LinkResponse> remove(
-        @RequestHeader(TG_CHAT_HEADER) long chatId,
-        @Valid @RequestBody RemoveLinkRequest request
-    ) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody RemoveLinkRequest request) {
         return ResponseEntity.ok(service.removeLink(chatId, request));
     }
 }

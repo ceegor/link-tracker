@@ -23,20 +23,20 @@ public class UpdatesController {
         String message = formatMessage(update);
 
         log.atInfo()
-            .addKeyValue("updateId", update.id())
-            .addKeyValue("url", update.url())
-            .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
-            .log("Incoming link update");
+                .addKeyValue("updateId", update.id())
+                .addKeyValue("url", update.url())
+                .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
+                .log("Incoming link update");
 
         for (Long chatId : update.tgChatIds()) {
             try {
                 sender.sendMessage(chatId, message);
             } catch (Exception e) {
                 log.atError()
-                    .addKeyValue("chatId", chatId)
-                    .addKeyValue("updateId", update.id())
-                    .setCause(e)
-                    .log("Failed to notify chat about update");
+                        .addKeyValue("chatId", chatId)
+                        .addKeyValue("updateId", update.id())
+                        .setCause(e)
+                        .log("Failed to notify chat about update");
             }
         }
         return ResponseEntity.ok().build();

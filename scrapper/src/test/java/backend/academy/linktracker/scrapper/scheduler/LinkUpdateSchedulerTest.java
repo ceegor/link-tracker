@@ -46,8 +46,7 @@ public class LinkUpdateSchedulerTest {
         repo.registerChat(chatId);
         repo.addLink(chatId, url, List.of("work"), List.of());
 
-        when(checker.fetchLastUpdated(eq(url)))
-        .thenReturn(Instant.parse("2025-03-09T10:00:00Z"));
+        when(checker.fetchLastUpdated(eq(url))).thenReturn(Instant.parse("2025-03-09T10:00:00Z"));
 
         scheduler.tick();
 
@@ -66,10 +65,7 @@ public class LinkUpdateSchedulerTest {
         repo.addLink(chatId, url, List.of("work"), List.of());
 
         when(checker.fetchLastUpdated(eq(url)))
-            .thenReturn(
-                Instant.parse("2025-03-09T10:00:00Z"),
-                Instant.parse("2025-03-09T11:00:00Z")
-            );
+                .thenReturn(Instant.parse("2025-03-09T10:00:00Z"), Instant.parse("2025-03-09T11:00:00Z"));
 
         scheduler.tick();
         scheduler.tick();
@@ -98,16 +94,10 @@ public class LinkUpdateSchedulerTest {
         repo.addLink(otherChatId, otherUrl, List.of(), List.of());
 
         when(checker.fetchLastUpdated(eq(watchedUrl)))
-        .thenReturn(
-            Instant.parse("2025-03-09T10:00:00Z"),
-            Instant.parse("2025-03-09T11:00:00Z")
-        );
+                .thenReturn(Instant.parse("2025-03-09T10:00:00Z"), Instant.parse("2025-03-09T11:00:00Z"));
 
         when(checker.fetchLastUpdated(eq(otherUrl)))
-            .thenReturn(
-                Instant.parse("2025-03-09T10:00:00Z"),
-                Instant.parse("2025-03-09T10:00:00Z")
-            );
+                .thenReturn(Instant.parse("2025-03-09T10:00:00Z"), Instant.parse("2025-03-09T10:00:00Z"));
 
         scheduler.tick();
         scheduler.tick();
@@ -145,8 +135,7 @@ public class LinkUpdateSchedulerTest {
         repo.registerChat(chatId);
         repo.addLink(chatId, url, List.of(), List.of());
 
-        when(checker.fetchLastUpdated(eq(url)))
-            .thenThrow(new RuntimeException("GitHub 500"));
+        when(checker.fetchLastUpdated(eq(url))).thenThrow(new RuntimeException("GitHub 500"));
 
         scheduler.tick();
 
@@ -155,6 +144,4 @@ public class LinkUpdateSchedulerTest {
         var globalLink = repo.allGlobalLinks().iterator().next();
         assertThat(globalLink.lastUpdated()).isNull();
     }
-
-
 }

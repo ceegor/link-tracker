@@ -2,13 +2,13 @@ package backend.academy.linktracker.bot.api.controller;
 
 import backend.academy.linktracker.bot.api.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.api.error.ApiErrorResponseFactory;
+import java.net.BindException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import java.net.BindException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {

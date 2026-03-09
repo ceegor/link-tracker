@@ -5,11 +5,11 @@ import backend.academy.linktracker.scrapper.bot.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.checker.CompositeLinkChecker;
 import backend.academy.linktracker.scrapper.domain.repository.InMemoryScrapperRepository;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
+import java.time.Instant;
+import java.util.ArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import java.time.Instant;
-import java.util.ArrayList;
 
 @Component
 @Slf4j
@@ -20,10 +20,11 @@ public class LinkUpdateScheduler {
     private final CompositeLinkChecker checker;
     private final BotClient botClient;
 
-    public LinkUpdateScheduler(SchedulerProperties props,
-                               InMemoryScrapperRepository repo,
-                               CompositeLinkChecker checker,
-                               BotClient botClient) {
+    public LinkUpdateScheduler(
+            SchedulerProperties props,
+            InMemoryScrapperRepository repo,
+            CompositeLinkChecker checker,
+            BotClient botClient) {
         this.props = props;
         this.repo = repo;
         this.checker = checker;
@@ -32,8 +33,7 @@ public class LinkUpdateScheduler {
 
     @Scheduled(fixedDelayString = "${app.scheduler.interval}")
     public void tick() {
-        if (!props.isEnabled())
-            return;
+        if (!props.isEnabled()) return;
 
         int sent = 0;
 
@@ -51,20 +51,16 @@ public class LinkUpdateScheduler {
                     link.lastUpdated(current);
 
                     var update = new LinkUpdate(
-                        link.id(),
-                        link.url(),
-                        "Обнаружено обновление: " + link.url(),
-                        new ArrayList<>(link.watchers())
-                    );
+                            link.id(),
+                            link.url(),
+                            "Обнаружено обновление: " + link.url(),
+                            new ArrayList<>(link.watchers()));
 
                     botClient.sendUpdate(update);
                     sent++;
                 }
             } catch (Exception e) {
-                log.atWarn()
-                    .addKeyValue("url", link.url())
-                    .setCause(e)
-                    .log("Failed to check link");
+                log.atWarn().addKeyValue("url", link.url()).setCause(e).log("Failed to check link");
             }
         }
 

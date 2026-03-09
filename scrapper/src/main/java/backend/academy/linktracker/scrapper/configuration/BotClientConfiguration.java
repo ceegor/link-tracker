@@ -11,8 +11,7 @@ import org.springframework.web.client.RestClient;
 public class BotClientConfiguration {
 
     @Bean
-    public RestClient botRestClient(RestClient.Builder builder,
-                                    @Value("${app.bot.base-url}") String baseUrl) {
+    public RestClient botRestClient(RestClient.Builder builder, @Value("${app.bot.base-url}") String baseUrl) {
         return builder.baseUrl(baseUrl).build();
     }
 

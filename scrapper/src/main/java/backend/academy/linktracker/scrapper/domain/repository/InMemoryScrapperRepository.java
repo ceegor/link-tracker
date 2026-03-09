@@ -4,7 +4,6 @@ import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsEx
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
-import org.springframework.stereotype.Repository;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -14,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public class InMemoryScrapperRepository {
@@ -24,6 +24,7 @@ public class InMemoryScrapperRepository {
      * chatId -> (url -> LinkRecord(tags, filters, globalId)
      */
     private final Map<Long, Map<URI, LinkRecord>> linksByChat = new ConcurrentHashMap<>();
+
     private final AtomicLong globalLinkIdSeq = new AtomicLong(0);
     /**
      * Глобальный индекс ссылок:
@@ -42,7 +43,7 @@ public class InMemoryScrapperRepository {
         if (!chats.remove(chatId)) {
             throw new ChatNotFoundException(chatId);
         }
-        //берём все ссылки этого чата
+        // берём все ссылки этого чата
         Map<URI, LinkRecord> removed = linksByChat.remove(chatId);
         if (removed == null || removed.isEmpty()) {
             return;
@@ -77,16 +78,11 @@ public class InMemoryScrapperRepository {
         URI normalized = normalize(link);
 
         // получаем/создаём GlobalLink для URI (один id на URI)
-        GlobalLink gl = globalLinks.computeIfAbsent(normalized,
-            uri -> new GlobalLink(globalLinkIdSeq.incrementAndGet(), uri));
+        GlobalLink gl =
+                globalLinks.computeIfAbsent(normalized, uri -> new GlobalLink(globalLinkIdSeq.incrementAndGet(), uri));
 
         // если ссылка уже есть у этого чата -> 409
-        LinkRecord record = new LinkRecord(
-            gl.id,
-            normalized,
-            safeList(tags),
-            safeList(filters)
-        );
+        LinkRecord record = new LinkRecord(gl.id, normalized, safeList(tags), safeList(filters));
         LinkRecord existing = map.putIfAbsent(normalized, record);
         if (existing != null) {
             throw new LinkAlreadyTrackedException(chatId, normalized);
@@ -111,7 +107,7 @@ public class InMemoryScrapperRepository {
             throw new LinkNotFoundException(chatId, normalized);
         }
 
-        //убираем chatId из watchers
+        // убираем chatId из watchers
         GlobalLink gl = globalLinks.get(normalized);
         if (gl != null) {
             gl.watchers.remove(chatId);
@@ -158,10 +154,24 @@ public class InMemoryScrapperRepository {
             this.url = url;
         }
 
-        public long id() { return id; }
-        public URI url() { return url; }
-        public Set<Long> watchers() { return watchers; }
-        public Instant lastUpdated() { return lastUpdated; }
-        public void lastUpdated(Instant v) { this.lastUpdated = v;}
+        public long id() {
+            return id;
+        }
+
+        public URI url() {
+            return url;
+        }
+
+        public Set<Long> watchers() {
+            return watchers;
+        }
+
+        public Instant lastUpdated() {
+            return lastUpdated;
+        }
+
+        public void lastUpdated(Instant v) {
+            this.lastUpdated = v;
+        }
     }
 }

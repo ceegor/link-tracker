@@ -32,11 +32,20 @@ public class ConversationService {
     }
 
     public sealed interface Session permits TrackSession, UntrackSession {
-        static TrackSession track() { return new TrackSession(TrackStep.WAITING_LINK, null, List.of(), List.of()); }
-        static UntrackSession untrack() { return new UntrackSession(null); }
+        static TrackSession track() {
+            return new TrackSession(TrackStep.WAITING_LINK, null, List.of(), List.of());
+        }
+
+        static UntrackSession untrack() {
+            return new UntrackSession(null);
+        }
     }
 
-    public enum TrackStep { WAITING_LINK, WAITING_TAGS, WAITING_FILTERS }
+    public enum TrackStep {
+        WAITING_LINK,
+        WAITING_TAGS,
+        WAITING_FILTERS
+    }
 
     public record TrackSession(TrackStep step, URI link, List<String> tags, List<String> filters) implements Session {}
 

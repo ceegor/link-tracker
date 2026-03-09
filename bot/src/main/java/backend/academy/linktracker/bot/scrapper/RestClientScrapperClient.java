@@ -6,11 +6,11 @@ import backend.academy.linktracker.bot.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.bot.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.bot.scrapper.dto.RemoveLinkRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-import java.nio.charset.StandardCharsets;
 
 @Slf4j
 public class RestClientScrapperClient implements ScrapperClient {
@@ -28,10 +28,7 @@ public class RestClientScrapperClient implements ScrapperClient {
     @Override
     public void registerChat(long chatId) {
         try {
-            client.post()
-                .uri("/tg-chat/{id}", chatId)
-                .retrieve()
-                .toBodilessEntity();
+            client.post().uri("/tg-chat/{id}", chatId).retrieve().toBodilessEntity();
         } catch (RestClientResponseException ex) {
             throw toScrapperException(ex);
         }
@@ -41,10 +38,10 @@ public class RestClientScrapperClient implements ScrapperClient {
     public ListLinksResponse getLinks(long chatId) {
         try {
             return client.get()
-                .uri("/links")
-                .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                .retrieve()
-                .body(ListLinksResponse.class);
+                    .uri("/links")
+                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                    .retrieve()
+                    .body(ListLinksResponse.class);
         } catch (RestClientResponseException ex) {
             throw toScrapperException(ex);
         }
@@ -54,11 +51,11 @@ public class RestClientScrapperClient implements ScrapperClient {
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         try {
             return client.post()
-                .uri("/links")
-                .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                .body(request)
-                .retrieve()
-                .body(LinkResponse.class);
+                    .uri("/links")
+                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                    .body(request)
+                    .retrieve()
+                    .body(LinkResponse.class);
         } catch (RestClientResponseException ex) {
             throw toScrapperException(ex);
         }
@@ -68,11 +65,11 @@ public class RestClientScrapperClient implements ScrapperClient {
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         try {
             return client.method(HttpMethod.DELETE)
-                .uri("/links")
-                .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                .body(request)
-                .retrieve()
-                .body(LinkResponse.class);
+                    .uri("/links")
+                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                    .body(request)
+                    .retrieve()
+                    .body(LinkResponse.class);
         } catch (RestClientResponseException ex) {
             throw toScrapperException(ex);
         }

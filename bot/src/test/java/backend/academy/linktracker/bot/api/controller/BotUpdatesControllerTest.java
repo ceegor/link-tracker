@@ -1,12 +1,9 @@
 package backend.academy.linktracker.bot.api.controller;
 
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.bot.BotApplication;
@@ -14,18 +11,15 @@ import backend.academy.linktracker.bot.telegram.TelegramSender;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 @SpringBootTest(
-    classes = BotApplication.class,
-    webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-    properties = {
-        "app.telegram.commands-menu-enabled=false",
-        "app.telegram.polling-enabled=false"
-    })
+        classes = BotApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.MOCK,
+        properties = {"app.telegram.commands-menu-enabled=false", "app.telegram.polling-enabled=false"})
 @AutoConfigureMockMvc
 public class BotUpdatesControllerTest {
 
@@ -37,9 +31,7 @@ public class BotUpdatesControllerTest {
 
     @Test
     void postUpdates_returns200_andSendsMessages() throws Exception {
-        mockMvc.perform(post("/updates")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
+        mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
                 {
                     "id": 1,
                     "url": "https://github.com/user/repo",
@@ -47,7 +39,7 @@ public class BotUpdatesControllerTest {
                     "tgChatIds": [100, 200]
                 }
                 """))
-            .andExpect(status().isOk());
+                .andExpect(status().isOk());
 
         verify(telegramSender).sendMessage(eq(100L), contains("Update!"));
         verify(telegramSender).sendMessage(eq(200L), contains("Update!"));
@@ -55,13 +47,11 @@ public class BotUpdatesControllerTest {
 
     @Test
     void postInvalidUpdate_returns400() throws Exception {
-        mockMvc.perform(post("/updates")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
+        mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
                 {
                     "id": 1
                 }
                 """))
-            .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest());
     }
 }

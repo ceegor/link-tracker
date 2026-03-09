@@ -6,12 +6,12 @@ import backend.academy.linktracker.bot.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.scrapper.ScrapperClientException;
 import backend.academy.linktracker.bot.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.scrapper.dto.RemoveLinkRequest;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
@@ -38,7 +38,8 @@ public class IncomingMessageHandler {
     private final ConversationService conversationService;
     private final ScrapperClient scrapper;
 
-    public IncomingMessageHandler(CommandDispatcher dispatcher, ConversationService conversationService, ScrapperClient scrapper) {
+    public IncomingMessageHandler(
+            CommandDispatcher dispatcher, ConversationService conversationService, ScrapperClient scrapper) {
         this.dispatcher = dispatcher;
         this.conversationService = conversationService;
         this.scrapper = scrapper;
@@ -67,8 +68,9 @@ public class IncomingMessageHandler {
             }
 
             conversationService.clear(chatId);
-            return dispatcher.dispatch(trimmed, chatId, userId)
-                .map(reply -> "Предыдущая операция отменена.\n\n" + reply);
+            return dispatcher
+                    .dispatch(trimmed, chatId, userId)
+                    .map(reply -> "Предыдущая операция отменена.\n\n" + reply);
         }
 
         if (session != null) {
@@ -95,19 +97,16 @@ public class IncomingMessageHandler {
                 URI link = parseUri(text);
                 if (link == null) yield TRACK_BAD_URL;
 
-                conversationService.put(chatId,
-                    new ConversationService.TrackSession(
-                        ConversationService.TrackStep.WAITING_TAGS,
-                        link,
-                        List.of(),
-                        List.of()
-                    )
-                );
+                conversationService.put(
+                        chatId,
+                        new ConversationService.TrackSession(
+                                ConversationService.TrackStep.WAITING_TAGS, link, List.of(), List.of()));
                 yield TRACK_ASK_TAGS;
             }
             case WAITING_TAGS -> {
                 List<String> tags = parseListOrEmpty(text);
-                var next = new ConversationService.TrackSession(ConversationService.TrackStep.WAITING_FILTERS, session.link(), tags, List.of());
+                var next = new ConversationService.TrackSession(
+                        ConversationService.TrackStep.WAITING_FILTERS, session.link(), tags, List.of());
                 conversationService.clear(chatId);
                 conversationService.put(chatId, next);
                 yield TRACK_ASK_FILTERS;
@@ -156,10 +155,9 @@ public class IncomingMessageHandler {
             }
 
             boolean httpScheme = scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https");
-            boolean supportedHost =
-                host.equalsIgnoreCase("github.com")
-                || host.equalsIgnoreCase("stackoverflow.com")
-                || host.endsWith(".stackoverflow.com");
+            boolean supportedHost = host.equalsIgnoreCase("github.com")
+                    || host.equalsIgnoreCase("stackoverflow.com")
+                    || host.endsWith(".stackoverflow.com");
 
             if (!httpScheme || !supportedHost) {
                 return null;
@@ -178,9 +176,9 @@ public class IncomingMessageHandler {
             return List.of();
         }
         return Arrays.stream(t.split(","))
-            .map(String::trim)
-            .filter(s -> !s.isBlank())
-            .toList();
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toList();
     }
 
     private static String commandToken(String text) {

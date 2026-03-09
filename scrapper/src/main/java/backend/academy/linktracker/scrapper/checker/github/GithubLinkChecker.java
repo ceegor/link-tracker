@@ -1,12 +1,12 @@
 package backend.academy.linktracker.scrapper.checker.github;
 
 import backend.academy.linktracker.scrapper.checker.LinkChecker;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 @Component
 public class GithubLinkChecker implements LinkChecker {
@@ -29,9 +29,9 @@ public class GithubLinkChecker implements LinkChecker {
         String repo = seg.get(1);
 
         GithubRepoResponse resp = client.get()
-            .uri("/repos/{owner}/{repo}", owner, repo)
-            .retrieve()
-            .body(GithubRepoResponse.class);
+                .uri("/repos/{owner}/{repo}", owner, repo)
+                .retrieve()
+                .body(GithubRepoResponse.class);
 
         if (resp == null) {
             throw new IllegalStateException("Github response is null");
@@ -44,8 +44,6 @@ public class GithubLinkChecker implements LinkChecker {
 
     private static List<String> pathSegments(URI url) {
         String p = url.getPath() == null ? "" : url.getPath();
-        return Arrays.stream(p.split("/"))
-            .filter(s -> !s.isBlank())
-            .toList();
+        return Arrays.stream(p.split("/")).filter(s -> !s.isBlank()).toList();
     }
 }

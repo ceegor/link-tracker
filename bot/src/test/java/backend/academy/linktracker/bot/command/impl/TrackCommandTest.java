@@ -1,11 +1,11 @@
 package backend.academy.linktracker.bot.command.impl;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.bot.command.CommandContext;
 import backend.academy.linktracker.bot.conversation.ConversationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public class TrackCommandTest {
 

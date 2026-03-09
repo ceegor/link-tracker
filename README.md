@@ -30,6 +30,7 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 ```properties
 TELEGRAM_TOKEN=ТЕЛЕГРАМ_ТОКЕН
 ```
+
 Для scrapper нужно так же добавить:
 
 ```properties
@@ -50,7 +51,7 @@ BOT_BASE_URL=http://localhost:8080
 - `STACKOVERFLOW_KEY` и `STACKOVERFLOW_ACCESS_KEY` - нужны для StackOverflow API.
 - `SCRAPPER_BASE_URL` и `BOT_BASE_URL` - адреса сервисов друг для друга.
 
-Для локальной демонстрации можно оставить пустым токен `GITHUB_TOKEN`. 
+Для локальной демонстрации можно оставить пустым токен `GITHUB_TOKEN`.
 
 ## Как запустить?
 
@@ -67,7 +68,9 @@ mvnw.cmd -pl bot,scrapper -am package -DskipTests
 ```bash
 ./mvnw -pl bot,scrapper -am package -DskipTests
 ```
+
 ### 2) Запуск в двух терминалах
+
 ### Сначала scrapper
 
 **Из корня репозитория:**
@@ -83,6 +86,7 @@ java -jar scrapper\target\scrapper-0.0.1.jar
 ```bash
 java -jar scrapper/target/scrapper-0.0.1.jar
 ```
+
 ### Потом bot
 
 **Из корня репозитория:**
@@ -98,6 +102,7 @@ java -jar bot\target\bot-0.0.1.jar
 ```bash
 java -jar bot/target/bot-0.0.1.jar
 ```
+
 Если имя jar отличается - используйте то, которое выводится командой `dir/ls`
 
 **Windows**
@@ -111,8 +116,10 @@ dir bot\target\*.jar
 ```bash
 ls -1 bot/target/*.jar
 ```
+
 - Bot по умолчанию работает на `8080`
 - Scrapper по умолчанию работает на `8081`
+
 ## Проверка вручную в Telegram
 
 1. Откройте Telegram и найдите бота по username, который вы задали в BotFather.

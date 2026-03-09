@@ -14,10 +14,14 @@ public class CancelCommand implements BotCommand {
     }
 
     @Override
-    public String name() { return "cancel"; }
+    public String name() {
+        return "cancel";
+    }
 
     @Override
-    public String description() { return "Отменить текущую операцию"; }
+    public String description() {
+        return "Отменить текущую операцию";
+    }
 
     @Override
     public String handle(CommandContext context) {

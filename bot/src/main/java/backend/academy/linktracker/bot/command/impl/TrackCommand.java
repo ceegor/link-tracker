@@ -15,10 +15,14 @@ public class TrackCommand implements BotCommand {
     }
 
     @Override
-    public String name() { return "track"; }
+    public String name() {
+        return "track";
+    }
 
     @Override
-    public String description() { return "Начать отслеживание ссылки"; }
+    public String description() {
+        return "Начать отслеживание ссылки";
+    }
 
     @Override
     public String handle(CommandContext context) {

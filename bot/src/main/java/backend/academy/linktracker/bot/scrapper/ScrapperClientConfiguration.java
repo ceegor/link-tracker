@@ -1,7 +1,6 @@
 package backend.academy.linktracker.bot.scrapper;
 
 import backend.academy.linktracker.bot.properties.ScrapperClientProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;

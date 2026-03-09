@@ -4,9 +4,9 @@ import backend.academy.linktracker.bot.command.BotCommand;
 import backend.academy.linktracker.bot.command.CommandContext;
 import backend.academy.linktracker.bot.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.scrapper.dto.LinkResponse;
-import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ListCommand implements BotCommand {
@@ -18,10 +18,14 @@ public class ListCommand implements BotCommand {
     }
 
     @Override
-    public String name() { return "list"; }
+    public String name() {
+        return "list";
+    }
 
     @Override
-    public String description() { return "Показать список отслеживаемых ссылок"; }
+    public String description() {
+        return "Показать список отслеживаемых ссылок";
+    }
 
     @Override
     public String handle(CommandContext context) {
@@ -35,16 +39,14 @@ public class ListCommand implements BotCommand {
         String tag = context.args() == null ? "" : context.args().trim();
 
         var filtered = tag.isBlank()
-            ? links
-            : links.stream()
-                .filter(l -> l.tags() != null && l.tags().contains(tag))
-                .toList();
+                ? links
+                : links.stream()
+                        .filter(l -> l.tags() != null && l.tags().contains(tag))
+                        .toList();
         if (filtered.isEmpty()) {
             return "Список ссылок пуст.";
         }
 
-        return filtered.stream()
-            .map(l -> l.url().toString())
-            .collect(Collectors.joining("\n"));
+        return filtered.stream().map(l -> l.url().toString()).collect(Collectors.joining("\n"));
     }
 }

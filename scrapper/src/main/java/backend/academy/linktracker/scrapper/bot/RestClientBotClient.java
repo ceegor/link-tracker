@@ -17,21 +17,17 @@ public class RestClientBotClient implements BotClient {
     @Override
     public void sendUpdate(LinkUpdate update) {
         try {
-            client.post()
-                .uri("/updates")
-                .body(update)
-                .retrieve()
-                .toBodilessEntity();
+            client.post().uri("/updates").body(update).retrieve().toBodilessEntity();
 
             log.atInfo()
-                .addKeyValue("linkId", update.id())
-                .addKeyValue("chatIdsCount", update.tgChatIds().size())
-                .log("Sent update to bot");
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("chatIdsCount", update.tgChatIds().size())
+                    .log("Sent update to bot");
         } catch (RestClientResponseException ex) {
             log.atError()
-                .addKeyValue("status", ex.getStatusCode().value())
-                .setCause(ex)
-                .log("Failed to send update to bot");
+                    .addKeyValue("status", ex.getStatusCode().value())
+                    .setCause(ex)
+                    .log("Failed to send update to bot");
         }
     }
 }

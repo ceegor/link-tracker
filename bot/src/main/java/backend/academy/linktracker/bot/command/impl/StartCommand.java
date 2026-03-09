@@ -36,12 +36,16 @@ public class StartCommand implements BotCommand {
             scrapperClient.registerChat(context.chatId());
         } catch (ScrapperClientException ex) {
             if (ex.statusCode() != 409) {
-                log.atWarn().addKeyValue("chatId", context.chatId()).setCause(ex)
-                    .log("Failed to register chat in scrapper");
+                log.atWarn()
+                        .addKeyValue("chatId", context.chatId())
+                        .setCause(ex)
+                        .log("Failed to register chat in scrapper");
             }
         } catch (Exception ex) {
-            log.atWarn().addKeyValue("chatId", context.chatId()).setCause(ex)
-                .log("Failed to register chat in scrapper");
+            log.atWarn()
+                    .addKeyValue("chatId", context.chatId())
+                    .setCause(ex)
+                    .log("Failed to register chat in scrapper");
         }
 
         return WELCOME_MESSAGE;

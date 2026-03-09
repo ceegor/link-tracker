@@ -1,19 +1,17 @@
 package backend.academy.linktracker.bot.command.impl;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
 import backend.academy.linktracker.bot.command.CommandContext;
 import backend.academy.linktracker.bot.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.bot.scrapper.dto.ListLinksResponse;
+import java.net.URI;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-
-import java.net.URI;
-import java.util.Collections;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
 
 public class ListCommandTest {
 
@@ -36,11 +34,14 @@ public class ListCommandTest {
 
     @Test
     void returnsAllLinks_whenLinksExist() {
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(
-            List.of(
-                new LinkResponse(1L, URI.create("https://github.com/user/repo1"), List.of("work"), List.of()),
-                new LinkResponse(2L, URI.create("https://github.com/user/repo2"), List.of("study"), List.of())),
-            2 ));
+        when(scrapperClient.getLinks(1L))
+                .thenReturn(new ListLinksResponse(
+                        List.of(
+                                new LinkResponse(
+                                        1L, URI.create("https://github.com/user/repo1"), List.of("work"), List.of()),
+                                new LinkResponse(
+                                        2L, URI.create("https://github.com/user/repo2"), List.of("study"), List.of())),
+                        2));
 
         String result = listCommand.handle(new CommandContext(1L, 10L, "/list work", "work"));
         assertThat(result).contains("https://github.com/user/repo1");
@@ -49,8 +50,11 @@ public class ListCommandTest {
 
     @Test
     void returnsEmptyMessage_whenTagSpecifiedButNothingFound() {
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(
-            List.of(new LinkResponse(1L, URI.create("https://github.com/user/repo1"), List.of("work"), List.of())), 1));
+        when(scrapperClient.getLinks(1L))
+                .thenReturn(new ListLinksResponse(
+                        List.of(new LinkResponse(
+                                1L, URI.create("https://github.com/user/repo1"), List.of("work"), List.of())),
+                        1));
 
         String result = listCommand.handle(new CommandContext(1L, 10L, "/list study", "study"));
         assertThat(result).isEqualTo("Список ссылок пуст.");

@@ -5,5 +5,6 @@ import java.time.Instant;
 
 public interface LinkChecker {
     boolean supports(URI url);
+
     Instant fetchLastUpdated(URI url);
 }
