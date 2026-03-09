@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.e2e;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.awaitility.Awaitility.await;
+import org.junit.jupiter.api.Tag;
 
 import backend.academy.linktracker.scrapper.api.dto.AddLinkRequest;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -20,7 +21,7 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@Testcontainers
+@Tag("containers")
 public class BotScrapperContainerE2EIT {
 
     private static Network NETWORK = Network.newNetwork();
