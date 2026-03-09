@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.telegram;
 
-import backend.academy.linktracker.bot.command.CommandDispatcher;
+import backend.academy.linktracker.bot.message.IncomingMessageHandler;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import lombok.extern.slf4j.Slf4j;
@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class TelegramUpdateProcessor {
 
-    private final CommandDispatcher dispatcher;
+    private final IncomingMessageHandler handler;
     private final TelegramSender sender;
 
-    public TelegramUpdateProcessor(CommandDispatcher dispatcher, TelegramSender sender) {
-        this.dispatcher = dispatcher;
+    public TelegramUpdateProcessor(IncomingMessageHandler handler, TelegramSender sender) {
+        this.handler = handler;
         this.sender = sender;
     }
 
@@ -44,7 +44,7 @@ public class TelegramUpdateProcessor {
                 .log("Incoming message");
 
         try {
-            dispatcher.dispatch(text, chatId, userId).ifPresent(reply -> sender.sendMessage(chatId, reply));
+            handler.handle(text, chatId, userId).ifPresent(reply -> sender.sendMessage(chatId, reply));
         } catch (Exception e) {
             log.atError().addKeyValue("updateId", update.updateId()).setCause(e).log("Failed to process update");
         }

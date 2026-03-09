@@ -30,24 +30,60 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 ```properties
 TELEGRAM_TOKEN=ТЕЛЕГРАМ_ТОКЕН
 ```
+Для scrapper нужно так же добавить:
 
-## Как запустить бота?
+```properties
+GITHUB_TOKEN=ГИТХАБ_ТОКЕН
+STACKOVERFLOW_KEY=СТЕКОВЕРФЛОУ_КЛЮЧ
+STACKOVERFLOW_ACCESS_KEY=СТЕКОВЕРФЛОУ_ТОКЕН_ДОСТУПА
+```
 
-### 1) Собрать bot
+А так же для взаимодействия сервисов необходимо добавить:
+
+```properties
+SCRAPPER_BASE_URL=http://localhost:8081
+BOT_BASE_URL=http://localhost:8080
+```
+
+- `TELEGRAM_TOKEN` - обязателен для запуска бота.
+- `GITHUB_TOKEN` - желателен для стабильной проверки GitHub.
+- `STACKOVERFLOW_KEY` и `STACKOVERFLOW_ACCESS_KEY` - нужны для StackOverflow API.
+- `SCRAPPER_BASE_URL` и `BOT_BASE_URL` - адреса сервисов друг для друга.
+
+Для локальной демонстрации можно оставить пустым токен `GITHUB_TOKEN`. 
+
+## Как запустить?
+
+### 1) Собрать bot и scrapper
 
 **Windows**
 
 ```shell
-mvnw.cmd -pl bot -am package -DskipTests
+mvnw.cmd -pl bot,scrapper -am package -DskipTests
 ```
 
 **Linux/macOS**
 
 ```bash
-./mvnw -pl bot -am package -DskipTests
+./mvnw -pl bot,scrapper -am package -DskipTests
+```
+### 2) Запуск в двух терминалах
+### Сначала scrapper
+
+**Из корня репозитория:**
+
+**Windows**
+
+```shell
+java -jar scrapper\target\scrapper-0.0.1.jar
 ```
 
-### 2) Запустить bot
+**Linux/macOS**
+
+```bash
+java -jar scrapper/target/scrapper-0.0.1.jar
+```
+### Потом bot
 
 **Из корня репозитория:**
 
@@ -62,8 +98,8 @@ java -jar bot\target\bot-0.0.1.jar
 ```bash
 java -jar bot/target/bot-0.0.1.jar
 ```
-
 Если имя jar отличается - используйте то, которое выводится командой `dir/ls`
+
 **Windows**
 
 ```shell
@@ -75,13 +111,26 @@ dir bot\target\*.jar
 ```bash
 ls -1 bot/target/*.jar
 ```
-
+- Bot по умолчанию работает на `8080`
+- Scrapper по умолчанию работает на `8081`
 ## Проверка вручную в Telegram
 
 1. Откройте Telegram и найдите бота по username, который вы задали в BotFather.
    (если воспользовались моим токеном, введите в строке поиска **linktracker_leguenko_bot**)
 
 2. Нажмите Start.
+
+3. Выполните /track.
+
+4. Отправьте ссылку на GitHub-репозиторий.
+
+5. При желании укажите теги и фильтры, либо /skip.
+
+6. Подождите, пока scheduler запомнит текущее состояние ссылки.
+
+7. Сделайте новый commit/push в репозиторий.
+
+8. Дождитесь уведомления от бота.
 
 ## Тесты
 
@@ -99,17 +148,4 @@ mvnw.cmd clean verify
 ./mvnw clean verify
 ```
 
-### Прогон только для bot
-
-**Windows**
-
-```shell
-mvnw.cmd -pl bot -am test
-```
-
-**Linux/macOS**
-
-```bash
-./mvnw -pl bot -am test
-```
-
+**Для бонусных тестов с Testcontainers должен быть запущен Docker Desktop**

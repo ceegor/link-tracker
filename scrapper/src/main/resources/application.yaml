@@ -8,10 +8,15 @@ spring:
     name: scrapper
 
 app:
+  scheduler:
+    enabled: true
+    interval: 10s
   bot:
     base-url: ${BOT_BASE_URL:http://localhost:8080}
   stackoverflow:
     key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    api-base-url: ${STACKOVERFLOW_API_BASE_URL:https://api.stackexchange.com/2.3}
   github:
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    api-base-url: ${GITHUB_API_BASE_URL:https://api.github.com}
