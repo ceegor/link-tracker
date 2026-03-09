@@ -160,4 +160,5 @@ mvnw.cmd clean verify
 ```shell
 mvnw.cmd -Pcontainers -pl scrapper -am verify
 ```
+
 **Для бонусных тестов с Testcontainers должен быть запущен Docker Desktop**
