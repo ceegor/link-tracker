@@ -8,6 +8,9 @@
         see: https://find-sec-bugs.github.io/bugs.htm
      -->
     <Match>
+        <Class name="~backend\.academy\.linktracker\.grpc\..*"/>
+    </Match>
+    <Match>
         <Or>
             <Bug pattern="INFORMATION_EXPOSURE_THROUGH_AN_ERROR_MESSAGE"/>
             <Bug pattern="URLCONNECTION_SSRF_FD"/>
