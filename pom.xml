@@ -313,6 +313,9 @@
                         <rulesets>
                             <ruleset>pmd.xml</ruleset>
                         </rulesets>
+                        <excludeRoots>
+                            <excludeRoot>${project.build.directory}/generated-sources</excludeRoot>
+                        </excludeRoots>
                     </configuration>
                     <dependencies>
                         <dependency>
@@ -344,7 +347,6 @@
                     <configuration>
                         <excludeFilterFile>spotbugs-excludes.xml</excludeFilterFile>
                         <excludeFilterFile>exclude-generated.xml</excludeFilterFile>
-                        <excludeFilterFile>exclude-di.xml</excludeFilterFile>
                         <effort>Max</effort>
                         <htmlOutput>true</htmlOutput>
                         <xmlOutput>true</xmlOutput>

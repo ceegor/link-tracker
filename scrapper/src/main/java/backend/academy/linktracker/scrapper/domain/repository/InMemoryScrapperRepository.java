@@ -219,7 +219,7 @@ public class InMemoryScrapperRepository {
         }
 
         public Set<Long> watchers() {
-            return watchers;
+            return Set.copyOf(watchers);
         }
 
         public Instant lastUpdated() {

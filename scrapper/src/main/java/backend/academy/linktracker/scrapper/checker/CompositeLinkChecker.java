@@ -11,7 +11,7 @@ public class CompositeLinkChecker {
     private final List<LinkChecker> checkers;
 
     public CompositeLinkChecker(List<LinkChecker> checkers) {
-        this.checkers = checkers;
+        this.checkers = List.copyOf(checkers);
     }
 
     public Instant fetchLastUpdated(URI url) {

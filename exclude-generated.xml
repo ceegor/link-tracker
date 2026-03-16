@@ -1,6 +1,81 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
-<Match>
-    <Package name="~backend\.academy\.linktracker\.grpc\..*"/>
-</Match>
+    <!-- Исключаем generated protobuf/gRPC код -->
+    <Match>
+        <Class name="~backend\.academy\.linktracker\.grpc\..*"/>
+    </Match>
+
+    <!-- Исключаем ложноположительные EI_EXPOSE_REP2 на Spring DI -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.api.LinkUpdateNotifier"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.command.impl.CancelCommand"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.command.impl.ListCommand"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.command.impl.TrackCommand"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.command.impl.UntrackCommand"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.message.IncomingMessageHandler"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.telegram.CommandsMenuInitializer"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.telegram.TelegramBotSender"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.telegram.TelegramUpdateProcessor"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.bot.telegram.TelegramUpdatesListener"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.api.controller.LinksController"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.api.controller.TgChatController"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.api.grpc.ScrapperGrpcEndpoint"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.bot.RestClientBotClient"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.checker.github.GithubLinkChecker"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.checker.so.StackoverflowLinkChecker"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.domain.service.ScrapperService"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="backend.academy.linktracker.scrapper.scheduler.LinkUpdateScheduler"/>
+    </Match>
 </FindBugsFilter>
