@@ -31,7 +31,7 @@ public class ScrapperService {
 
     public ListLinksResponse getLinks(long chatId) {
         List<LinkResponse> links = repo.getLinks(chatId).stream()
-                .map(r -> new LinkResponse(r.chatId(), r.url(), r.tags(), r.filters()))
+                .map(r -> new LinkResponse(r.globalLinkId(), r.url(), r.tags(), r.filters()))
                 .toList();
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -46,7 +46,7 @@ public class ScrapperService {
                 .addKeyValue("url", request.link())
                 .log("Add link");
         var record = repo.addLink(chatId, request.link(), request.tags(), request.filters());
-        return new LinkResponse(record.chatId(), record.url(), record.tags(), record.filters());
+        return new LinkResponse(record.globalLinkId(), record.url(), record.tags(), record.filters());
     }
 
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
@@ -55,6 +55,6 @@ public class ScrapperService {
                 .addKeyValue("url", request.link())
                 .log("Remove link");
         var record = repo.removeLink(chatId, request.link());
-        return new LinkResponse(record.chatId(), record.url(), record.tags(), record.filters());
+        return new LinkResponse(record.globalLinkId(), record.url(), record.tags(), record.filters());
     }
 }

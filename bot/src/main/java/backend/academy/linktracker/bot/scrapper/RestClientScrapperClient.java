@@ -22,6 +22,7 @@ public class RestClientScrapperClient implements ScrapperClient {
     private final RestClient client;
 
     RestClientScrapperClient(RestClient client) {
+        log.info("Using HTTP scrapper client");
         this.client = client;
     }
 

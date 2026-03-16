@@ -9,4 +9,8 @@ public record LinkUpdate(
         @NotNull Long id,
         @NotNull URI url,
         String description,
-        @NotEmpty List<@NotNull Long> tgChatIds) {}
+        @NotEmpty List<@NotNull Long> tgChatIds) {
+    public LinkUpdate {
+        tgChatIds = tgChatIds == null ? List.of() : List.copyOf(tgChatIds);
+    }
+}

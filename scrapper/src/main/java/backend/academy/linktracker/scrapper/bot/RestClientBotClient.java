@@ -11,6 +11,7 @@ public class RestClientBotClient implements BotClient {
     private final RestClient client;
 
     public RestClientBotClient(RestClient client) {
+        log.info("Using HTTP bot client");
         this.client = client;
     }
 
@@ -26,8 +27,9 @@ public class RestClientBotClient implements BotClient {
         } catch (RestClientResponseException ex) {
             log.atError()
                     .addKeyValue("status", ex.getStatusCode().value())
-                    .setCause(ex)
-                    .log("Failed to send update to bot");
+                    .addKeyValue("responseBody", ex.getResponseBodyAsString())
+                    .log("Bot returned error for update");
+            throw ex;
         }
     }
 }

@@ -62,12 +62,13 @@ public class IncomingMessageHandler {
                 return Optional.of(handleConversationStep(chatId, session, SKIP));
             }
 
-            if (trimmed.equalsIgnoreCase(CANCEL)) {
+            if (token.equalsIgnoreCase(CANCEL)) {
                 conversationService.clear(chatId);
                 return Optional.of(CANCELLED);
             }
 
             conversationService.clear(chatId);
+            ensureChatRegistered(chatId);
             return dispatcher
                     .dispatch(trimmed, chatId, userId)
                     .map(reply -> "Предыдущая операция отменена.\n\n" + reply);
@@ -77,6 +78,9 @@ public class IncomingMessageHandler {
             return Optional.of(handleConversationStep(chatId, session, trimmed));
         }
 
+        if (trimmed.startsWith("/")) {
+            ensureChatRegistered(chatId);
+        }
         return dispatcher.dispatch(trimmed, chatId, userId);
     }
 
@@ -193,5 +197,14 @@ public class IncomingMessageHandler {
         if (at >= 0) token = token.substring(0, at);
 
         return token;
+    }
+
+    private void ensureChatRegistered(long chatId) {
+        try {
+            scrapper.registerChat(chatId);
+        } catch (ScrapperClientException ex) {
+            if (ex.statusCode() == 409) return;
+            throw ex;
+        }
     }
 }

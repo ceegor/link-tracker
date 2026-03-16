@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.properties;
 
 import jakarta.validation.constraints.NotEmpty;
+import java.time.Duration;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,7 +18,19 @@ import org.springframework.validation.annotation.Validated;
 @NoArgsConstructor
 public class ScrapperClientProperties {
 
+    private Duration connectTimeout = Duration.ofSeconds(3);
+    private Duration readTimeout = Duration.ofSeconds(5);
+
     @NotEmpty
     @URL
     private String baseUrl;
+
+    public enum Transport {
+        HTTP,
+        GRPC
+    }
+
+    private Transport transport = Transport.HTTP;
+    private String grpcHost = "localhost";
+    private int grpcPort = 9091;
 }

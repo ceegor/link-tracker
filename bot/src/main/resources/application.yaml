@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  grpc:
+    server:
+      port: 9090
   config:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
@@ -10,6 +13,11 @@ spring:
 app:
   scrapper:
     base-url: ${SCRAPPER_BASE_URL:http://localhost:8081}
+    connect-timeout: 3s
+    read-timeout: 5s
+    transport: GRPC
+    grpc-host: localhost
+    grpc-port: 9091
   telegram:
     url: https://api.telegram.org/bot
     token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE

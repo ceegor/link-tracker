@@ -48,8 +48,6 @@ public class LinkUpdateScheduler {
                 }
 
                 if (current.isAfter(prev)) {
-                    link.lastUpdated(current);
-
                     var update = new LinkUpdate(
                             link.id(),
                             link.url(),
@@ -57,6 +55,8 @@ public class LinkUpdateScheduler {
                             new ArrayList<>(link.watchers()));
 
                     botClient.sendUpdate(update);
+
+                    link.lastUpdated(current);
                     sent++;
                 }
             } catch (Exception e) {

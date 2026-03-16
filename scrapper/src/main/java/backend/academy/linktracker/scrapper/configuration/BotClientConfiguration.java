@@ -1,22 +1,52 @@
 package backend.academy.linktracker.scrapper.configuration;
 
 import backend.academy.linktracker.scrapper.bot.BotClient;
+import backend.academy.linktracker.scrapper.bot.GrpcBotClient;
 import backend.academy.linktracker.scrapper.bot.RestClientBotClient;
-import org.springframework.beans.factory.annotation.Value;
+import backend.academy.linktracker.scrapper.properties.BotClientProperties;
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import java.net.http.HttpClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
 public class BotClientConfiguration {
 
     @Bean
-    public RestClient botRestClient(RestClient.Builder builder, @Value("${app.bot.base-url}") String baseUrl) {
-        return builder.baseUrl(baseUrl).build();
+    public RestClient botRestClient(RestClient.Builder builder, BotClientProperties botClientProperties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(botClientProperties.getConnectTimeout())
+                .build();
+
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(botClientProperties.getReadTimeout());
+
+        return builder.requestFactory(requestFactory)
+                .baseUrl(botClientProperties.getBaseUrl())
+                .build();
     }
 
     @Bean
-    public BotClient botClient(RestClient botRestClient) {
+    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "HTTP", matchIfMissing = true)
+    public BotClient restBotClient(RestClient botRestClient) {
         return new RestClientBotClient(botRestClient);
+    }
+
+    @Bean(destroyMethod = "shutdownNow")
+    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "GRPC")
+    public ManagedChannel botGrpcChannel(BotClientProperties props) {
+        return ManagedChannelBuilder.forAddress(props.getGrpcHost(), props.getGrpcPort())
+                .usePlaintext()
+                .build();
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "GRPC")
+    public BotClient grpcBotClient(ManagedChannel botGrpcChannel) {
+        return new GrpcBotClient(botGrpcChannel);
     }
 }
