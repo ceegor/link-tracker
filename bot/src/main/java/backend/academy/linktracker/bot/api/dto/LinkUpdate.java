@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.api.dto;
 
+import backend.academy.linktracker.bot.util.Lists;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -11,6 +12,6 @@ public record LinkUpdate(
         String description,
         @NotEmpty List<@NotNull Long> tgChatIds) {
     public LinkUpdate {
-        tgChatIds = tgChatIds == null ? List.of() : List.copyOf(tgChatIds);
+        tgChatIds = Lists.copyOrEmpty(tgChatIds);
     }
 }

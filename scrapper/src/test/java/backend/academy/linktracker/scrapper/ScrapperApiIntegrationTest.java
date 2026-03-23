@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.scrapper.domain.repository.InMemoryScrapperRepository;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import wiremock.com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
@@ -26,6 +29,8 @@ public class ScrapperApiIntegrationTest {
 
     @Autowired
     private InMemoryScrapperRepository repo;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void resetState() {
@@ -56,13 +61,10 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                    {
-                       "link": "https://github.com/user/repo",
-                       "tags": ["work"],
-                       "filters": []
-                    }
-                    """))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://github.com/user/repo"));
 
@@ -76,24 +78,22 @@ public class ScrapperApiIntegrationTest {
     void addDuplicateLink_returns409() throws Exception {
         mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
 
-        String body = """
-            {
-                "link": "https://github.com/user/repo",
-                "tags": ["work"],
-                "filters": []
-            }
-            """;
-
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
                 .andExpect(status().isConflict());
     }
 
@@ -104,13 +104,10 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "2")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                {
-                   "link": "https://github.com/user/repo",
-                   "tags": [],
-                   "filters": []
-                }
-                """))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of(),
+                                "filters", List.of()))))
                 .andExpect(status().isNotFound());
     }
 
@@ -121,23 +118,16 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                     {
-                       "link": "https://github.com/user/repo",
-                       "tags": [],
-                       "filters": []
-                     }
-                     """))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of(),
+                                "filters", List.of()))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(delete("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                {
-                    "link": "https://github.com/user/repo"
-                }
-                """))
+                        .content(objectMapper.writeValueAsString(Map.of("link", "https://github.com/user/repo"))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
@@ -152,23 +142,16 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                     {
-                       "link": "https://github.com/user/repo",
-                       "tags": [],
-                       "filters": []
-                     }
-                     """))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of(),
+                                "filters", List.of()))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(delete("/links")
                         .header("Tg-Chat-Id", "999")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                {
-                    "link": "https://github.com/user/repo"
-                }
-                """))
+                        .content(objectMapper.writeValueAsString(Map.of("link", "https://github.com/user/repo"))))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
@@ -186,13 +169,10 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                     {
-                       "link": "https://github.com/user/repo",
-                       "tags": [],
-                       "filters": []
-                     }
-                     """))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of(),
+                                "filters", List.of()))))
                 .andExpect(status().isNotFound());
     }
 }

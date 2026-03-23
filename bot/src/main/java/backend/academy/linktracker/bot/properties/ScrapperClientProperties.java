@@ -25,12 +25,12 @@ public class ScrapperClientProperties {
     @URL
     private String baseUrl;
 
+    private Transport transport = Transport.HTTP;
+    private String grpcHost = "localhost";
+    private int grpcPort = 9091;
+
     public enum Transport {
         HTTP,
         GRPC
     }
-
-    private Transport transport = Transport.HTTP;
-    private String grpcHost = "localhost";
-    private int grpcPort = 9091;
 }

@@ -1,10 +1,11 @@
 package backend.academy.linktracker.bot.api.dto;
 
+import backend.academy.linktracker.bot.util.Lists;
 import java.util.List;
 
 public record ApiErrorResponse(
         String description, String code, String exceptionName, String exceptionMessage, List<String> stacktrace) {
     public ApiErrorResponse {
-        stacktrace = stacktrace == null ? List.of() : List.copyOf(stacktrace);
+        stacktrace = Lists.copyOrEmpty(stacktrace);
     }
 }

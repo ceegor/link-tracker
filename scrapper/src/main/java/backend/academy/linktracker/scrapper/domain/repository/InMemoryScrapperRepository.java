@@ -4,6 +4,7 @@ import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsEx
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.util.Lists;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -194,8 +195,8 @@ public class InMemoryScrapperRepository {
 
     public record LinkRecord(Long globalLinkId, URI url, List<String> tags, List<String> filters) {
         public LinkRecord {
-            tags = tags == null ? List.of() : List.copyOf(tags);
-            filters = filters == null ? List.of() : List.copyOf(filters);
+            tags = Lists.copyOrEmpty(tags);
+            filters = Lists.copyOrEmpty(filters);
         }
     }
 

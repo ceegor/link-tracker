@@ -31,7 +31,10 @@ public class IncomingMessageHandlerTest {
         dispatcher = Mockito.mock(CommandDispatcher.class);
         conversationService = new ConversationService();
         scrapperClient = Mockito.mock(ScrapperClient.class);
-        handler = new IncomingMessageHandler(dispatcher, conversationService, scrapperClient);
+        var trackHandler = new TrackConversationStepHandler(conversationService, scrapperClient);
+        var untrackHandler = new UntrackConversationStepHandler(conversationService, scrapperClient);
+        var conversationStepRouter = new ConversationStepRouter(List.of(trackHandler, untrackHandler));
+        handler = new IncomingMessageHandler(dispatcher, conversationService, conversationStepRouter, scrapperClient);
     }
 
     @Test
@@ -115,10 +118,7 @@ public class IncomingMessageHandlerTest {
         Optional<String> step3 = handler.handle("/skip", 1L, 10L);
 
         assertThat(step1).hasValueSatisfying(text -> assertThat(text).contains("Пришлите теги"));
-        ;
         assertThat(step2).hasValueSatisfying(text -> assertThat(text).contains("Пришлите фильтры"));
-        ;
         assertThat(step3).hasValueSatisfying(text -> assertThat(text).contains("Ссылка добавлена"));
-        ;
     }
 }

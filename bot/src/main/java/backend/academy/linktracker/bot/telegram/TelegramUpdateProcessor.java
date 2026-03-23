@@ -1,7 +1,6 @@
 package backend.academy.linktracker.bot.telegram;
 
 import backend.academy.linktracker.bot.message.IncomingMessageHandler;
-import backend.academy.linktracker.bot.scrapper.ScrapperClientException;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import lombok.extern.slf4j.Slf4j;
@@ -46,17 +45,11 @@ public class TelegramUpdateProcessor {
 
         try {
             handler.handle(text, chatId, userId).ifPresent(reply -> sender.sendMessage(chatId, reply));
-        } catch (ScrapperClientException e) {
-            log.atError()
-                    .addKeyValue("updateId", update.updateId())
-                    .addKeyValue("chatId", chatId)
-                    .setCause(e)
-                    .log("Failed to process update because scrapper is unavailable");
-            sender.sendMessage(chatId, "Не удалось связаться с сервером обслуживания. Попробуйте позже");
         } catch (Exception e) {
             log.atError()
                     .addKeyValue("updateId", update.updateId())
                     .addKeyValue("chatId", chatId)
+                    .addKeyValue("exceptionType", e.getClass().getSimpleName())
                     .setCause(e)
                     .log("Failed to process update");
             sender.sendMessage(chatId, "Произошла ошибка при обработке команды. Попробуйте позже.");

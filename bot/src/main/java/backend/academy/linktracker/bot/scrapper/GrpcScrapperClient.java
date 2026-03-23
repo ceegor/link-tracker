@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.scrapper;
 
 import backend.academy.linktracker.bot.scrapper.dto.*;
+import backend.academy.linktracker.bot.util.Lists;
 import backend.academy.linktracker.grpc.*;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
@@ -46,8 +47,8 @@ public class GrpcScrapperClient implements ScrapperClient {
             AddLinkGrpcRequest grpcRequest = AddLinkGrpcRequest.newBuilder()
                     .setChatId(chatId)
                     .setLink(request.link().toString())
-                    .addAllTags(request.tags() == null ? List.of() : request.tags())
-                    .addAllFilters(request.filters() == null ? List.of() : request.filters())
+                    .addAllTags(Lists.copyOrEmpty(request.tags()))
+                    .addAllFilters(Lists.copyOrEmpty(request.filters()))
                     .build();
 
             return toDto(stub.addLink(grpcRequest));

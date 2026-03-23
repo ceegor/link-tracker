@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import backend.academy.linktracker.bot.BotApplication;
 import backend.academy.linktracker.bot.telegram.TelegramSender;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,19 +29,24 @@ public class BotUpdatesControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     @MockitoBean
     private TelegramSender telegramSender;
 
     @Test
     void postUpdates_returns200_andSendsMessages() throws Exception {
-        mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
-                {
-                    "id": 1,
-                    "url": "https://github.com/user/repo",
-                    "description": "Update!",
-                    "tgChatIds": [100, 200]
-                }
-                """))
+        mockMvc.perform(post("/updates")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "id",
+                                1,
+                                "url",
+                                "https://github.com/user/repo",
+                                "description",
+                                "Update!",
+                                "tgChatIds",
+                                List.of(100, 200)))))
                 .andExpect(status().isOk());
 
         verify(telegramSender).sendMessage(eq(100L), contains("Update!"));
@@ -47,11 +55,9 @@ public class BotUpdatesControllerTest {
 
     @Test
     void postInvalidUpdate_returns400() throws Exception {
-        mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
-                {
-                    "id": 1
-                }
-                """))
+        mockMvc.perform(post("/updates")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("id", 1))))
                 .andExpect(status().isBadRequest());
     }
 }

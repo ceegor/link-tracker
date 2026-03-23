@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.conversation;
 
+import backend.academy.linktracker.bot.util.Lists;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +50,8 @@ public class ConversationService {
 
     public record TrackSession(TrackStep step, URI link, List<String> tags, List<String> filters) implements Session {
         public TrackSession {
-            tags = tags == null ? List.of() : List.copyOf(tags);
-            filters = filters == null ? List.of() : List.copyOf(filters);
+            tags = Lists.copyOrEmpty(tags);
+            filters = Lists.copyOrEmpty(filters);
         }
     }
 
