@@ -4,7 +4,7 @@ import backend.academy.linktracker.scrapper.api.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.api.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.domain.repository.InMemoryScrapperRepository;
+import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -13,9 +13,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class ScrapperService {
 
-    private final InMemoryScrapperRepository repo;
+    private final ScrapperRepository repo;
 
-    public ScrapperService(InMemoryScrapperRepository repo) {
+    public ScrapperService(ScrapperRepository repo) {
         this.repo = repo;
     }
 
@@ -31,7 +31,7 @@ public class ScrapperService {
 
     public ListLinksResponse getLinks(long chatId) {
         List<LinkResponse> links = repo.getLinks(chatId).stream()
-                .map(r -> new LinkResponse(r.globalLinkId(), r.url(), r.tags(), r.filters()))
+                .map(r -> new LinkResponse(r.id(), r.url(), r.tags(), r.filters()))
                 .toList();
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -46,7 +46,7 @@ public class ScrapperService {
                 .addKeyValue("url", request.link())
                 .log("Add link");
         var record = repo.addLink(chatId, request.link(), request.tags(), request.filters());
-        return new LinkResponse(record.globalLinkId(), record.url(), record.tags(), record.filters());
+        return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
     }
 
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
@@ -55,6 +55,6 @@ public class ScrapperService {
                 .addKeyValue("url", request.link())
                 .log("Remove link");
         var record = repo.removeLink(chatId, request.link());
-        return new LinkResponse(record.globalLinkId(), record.url(), record.tags(), record.filters());
+        return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
     }
 }

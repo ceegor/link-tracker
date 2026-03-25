@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.scrapper.domain.repository.InMemoryScrapperRepository;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,27 +13,43 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import wiremock.com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.scheduler.enabled=false"})
+        properties = {
+            "app.scheduler.enabled=false",
+            "app.access-type=SQL",
+            "spring.liquibase.change-log=file:../migrations/master.xml"
+        })
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 public class ScrapperApiIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private InMemoryScrapperRepository repo;
+    private JdbcTemplate jdbcTemplate;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void resetState() {
-        repo.clear();
+        jdbcTemplate.execute("""
+            truncate table subscription_filters,
+                           subscription_tags,
+                           subscriptions,
+                           filters,
+                           tags,
+                           links,
+                           chats
+            restart identity cascade
+            """);
     }
 
     @Test

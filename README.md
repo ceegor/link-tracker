@@ -46,16 +46,47 @@ SCRAPPER_BASE_URL=http://localhost:8081
 BOT_BASE_URL=http://localhost:8080
 ```
 
+Так же в `.env` необходимо добавить:
+
+```properties
+SCRAPPER_DB_URL=jdbc:postgresql://localhost:55432/link_tracker
+SCRAPPER_DB_USERNAME=postgres
+SCRAPPER_DB_PASSWORD=postgres
+```
+
 - `TELEGRAM_TOKEN` - обязателен для запуска бота.
 - `GITHUB_TOKEN` - желателен для стабильной проверки GitHub.
 - `STACKOVERFLOW_KEY` и `STACKOVERFLOW_ACCESS_KEY` - нужны для StackOverflow API.
 - `SCRAPPER_BASE_URL` и `BOT_BASE_URL` - адреса сервисов друг для друга.
+- `SCRAPPER_DB_URL`, `SCRAPPER_DB_USERNAME`, `SCRAPPER_DB_PASSWORD` - подключение scrapper к PostgreSQL
 
 Для локальной демонстрации можно оставить пустым токен `GITHUB_TOKEN`.
 
 ## Как запустить?
 
-### 1) Собрать bot и scrapper
+### 1) Поднять PostgreSQL
+
+**Windows/Linux/macOS**
+
+```shell
+docker compose up -d postgres
+```
+
+или
+
+```shell
+docker compose up -d
+```
+
+Проверить, что контейнер поднялся:
+
+```shell
+docker ps
+```
+
+Ожидается контейнер `link-tracker-postgres`.
+
+### 2) Собрать bot и scrapper
 
 **Windows**
 
@@ -69,7 +100,7 @@ mvnw.cmd -pl bot,scrapper -am package -DskipTests
 ./mvnw -pl bot,scrapper -am package -DskipTests
 ```
 
-### 2) Запуск в двух терминалах
+### 3) Запуск в двух терминалах
 
 ### Сначала scrapper
 
@@ -109,16 +140,19 @@ java -jar bot/target/bot-0.0.1.jar
 
 ```shell
 dir bot\target\*.jar
+dir scrapper\target\*.jar
 ```
 
 **Linux/macOS**
 
 ```bash
 ls -1 bot/target/*.jar
+ls -1 scrapper/target/*.jar
 ```
 
 - Bot по умолчанию работает на `8080`
 - Scrapper по умолчанию работает на `8081`
+- PostgreSQL по умолчанию на `55432`
 
 ## Проверка вручную в Telegram
 
@@ -138,6 +172,16 @@ ls -1 bot/target/*.jar
 7. Сделайте новый commit/push в репозиторий.
 
 8. Дождитесь уведомления от бота.
+
+### Команды docker для проверки данных в PostgreSQL
+
+```shell
+docker exec -it link-tracker-postgres psql -U postgres -d link_tracker -c "select id, created_at from chats order by created_at desc;"
+docker exec -it link-tracker-postgres psql -U postgres -d link_tracker -c "select * from links;"
+docker exec -it link-tracker-postgres psql -U postgres -d link_tracker -c "select * from subscriptions;"
+docker exec -it link-tracker-postgres psql -U postgres -d link_tracker -c "select * from tags;"
+docker exec -it link-tracker-postgres psql -U postgres -d link_tracker -c "select * from filters;"
+```
 
 ## Тесты
 
@@ -162,3 +206,20 @@ mvnw.cmd -Pcontainers -pl scrapper -am verify
 ```
 
 **Для бонусных тестов с Testcontainers должен быть запущен Docker Desktop**
+
+## Остановка приложения
+
+Остановить `bot` и `scrapper` можно обычным `Ctrl+C`.
+
+Остановить PostgreSQL:
+
+```shell
+docker compose down
+```
+
+Если нужно удалить данные БД вместе с volume:
+
+```shell
+docker compose down -v
+```
+

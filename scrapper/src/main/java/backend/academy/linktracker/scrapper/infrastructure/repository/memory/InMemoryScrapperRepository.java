@@ -1,10 +1,14 @@
-package backend.academy.linktracker.scrapper.domain.repository;
+package backend.academy.linktracker.scrapper.infrastructure.repository.memory;
 
 import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsException;
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
+import backend.academy.linktracker.scrapper.domain.model.TrackedLink;
+import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
 import backend.academy.linktracker.scrapper.util.Lists;
+import backend.academy.linktracker.scrapper.util.UriNormalizer;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,10 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import org.springframework.stereotype.Repository;
 
-@Repository
-public class InMemoryScrapperRepository {
+public class InMemoryScrapperRepository implements ScrapperRepository {
 
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
     private final Lock readLock = lock.readLock();
@@ -39,6 +41,7 @@ public class InMemoryScrapperRepository {
      */
     private final Map<URI, GlobalLink> globalLinks = new ConcurrentHashMap<>();
 
+    @Override
     public void registerChat(long chatId) {
         writeLock.lock();
         try {
@@ -51,6 +54,7 @@ public class InMemoryScrapperRepository {
         }
     }
 
+    @Override
     public void deleteChat(long chatId) {
         writeLock.lock();
         try {
@@ -79,27 +83,31 @@ public class InMemoryScrapperRepository {
         }
     }
 
-    public List<LinkRecord> getLinks(long chatId) {
+    @Override
+    public List<TrackedLink> getLinks(long chatId) {
         readLock.lock();
         try {
             Map<URI, LinkRecord> map = linksByChat.get(chatId);
             if (map == null) {
                 throw new ChatNotFoundException(chatId);
             }
-            return new ArrayList<>(map.values());
+            return map.values().stream()
+                    .map(r -> new TrackedLink(r.globalLinkId(), r.url(), r.tags(), r.filters()))
+                    .toList();
         } finally {
             readLock.unlock();
         }
     }
 
-    public LinkRecord addLink(long chatId, URI link, List<String> tags, List<String> filters) {
+    @Override
+    public TrackedLink addLink(long chatId, URI link, List<String> tags, List<String> filters) {
         writeLock.lock();
         try {
             Map<URI, LinkRecord> map = linksByChat.get(chatId);
             if (map == null) {
                 throw new ChatNotFoundException(chatId);
             }
-            URI normalized = normalize(link);
+            URI normalized = UriNormalizer.normalize(link);
 
             // получаем/создаём GlobalLink для URI (один id на URI)
             GlobalLink gl = globalLinks.computeIfAbsent(
@@ -115,20 +123,21 @@ public class InMemoryScrapperRepository {
             // добавляем чат в watchers
             gl.watchers.add(chatId);
 
-            return record;
+            return new TrackedLink(record.globalLinkId(), record.url(), record.tags(), record.filters());
         } finally {
             writeLock.unlock();
         }
     }
 
-    public LinkRecord removeLink(long chatId, URI link) {
+    @Override
+    public TrackedLink removeLink(long chatId, URI link) {
         writeLock.lock();
         try {
             Map<URI, LinkRecord> map = linksByChat.get(chatId);
             if (map == null) {
                 throw new ChatNotFoundException(chatId);
             }
-            URI normalized = normalize(link);
+            URI normalized = UriNormalizer.normalize(link);
 
             // удаляем из чата
             LinkRecord removed = map.remove(normalized);
@@ -145,21 +154,42 @@ public class InMemoryScrapperRepository {
                 }
             }
 
-            return removed;
+            return new TrackedLink(removed.globalLinkId(), removed.url(), removed.tags(), removed.filters());
         } finally {
             writeLock.unlock();
         }
     }
 
-    public Collection<GlobalLink> allGlobalLinks() {
+    @Override
+    public Collection<MonitoredLink> findAllMonitoredLinks() {
         readLock.lock();
         try {
-            return List.copyOf(globalLinks.values());
+            return globalLinks.values().stream()
+                    .map(link -> new MonitoredLink(
+                            link.id(), link.url(), new ArrayList<>(link.watchers()), link.lastUpdated()))
+                    .toList();
         } finally {
             readLock.unlock();
         }
     }
 
+    @Override
+    public void updateLastUpdated(long linkId, Instant lastUpdated) {
+        writeLock.lock();
+        try {
+            for (GlobalLink link : globalLinks.values()) {
+                if (link.id == linkId) {
+                    link.lastUpdated = lastUpdated;
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("Link not found: " + linkId);
+        } finally {
+            writeLock.unlock();
+        }
+    }
+
+    @Override
     public void clear() {
         writeLock.lock();
         try {
@@ -169,22 +199,6 @@ public class InMemoryScrapperRepository {
             globalLinkIdSeq.set(0);
         } finally {
             writeLock.unlock();
-        }
-    }
-
-    private static URI normalize(URI uri) {
-        String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
-        String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
-        String path = uri.getPath();
-
-        if (path != null && path.length() > 1 && path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-
-        try {
-            return new URI(scheme, uri.getUserInfo(), host, uri.getPort(), path, uri.getQuery(), null);
-        } catch (Exception e) {
-            return URI.create(uri.toString().trim());
         }
     }
 
