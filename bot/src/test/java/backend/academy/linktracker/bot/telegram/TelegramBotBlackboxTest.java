@@ -4,11 +4,14 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
 
 import backend.academy.linktracker.bot.command.CommandDispatcher;
 import backend.academy.linktracker.bot.command.CommandRegistry;
 import backend.academy.linktracker.bot.command.impl.StartCommand;
 import backend.academy.linktracker.bot.properties.TelegramProperties;
+import backend.academy.linktracker.bot.scrapper.ScrapperClient;
 import com.pengrad.telegrambot.TelegramBot;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.utility.TestcontainersConfiguration;
 import org.wiremock.spring.EnableWireMock;
 
@@ -47,9 +51,13 @@ public class TelegramBotBlackboxTest {
     @Autowired
     private CommandRegistry commandRegistry;
 
+    @MockitoBean
+    private ScrapperClient scrapperClient;
+
     @BeforeEach
     void setup() {
         telegramBot.setUpdatesListener(listener);
+        doNothing().when(scrapperClient).registerChat(anyLong());
     }
 
     @AfterEach
