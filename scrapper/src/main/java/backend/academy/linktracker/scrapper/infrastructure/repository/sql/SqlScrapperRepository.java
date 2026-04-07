@@ -2,11 +2,16 @@ package backend.academy.linktracker.scrapper.infrastructure.repository.sql;
 
 import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsException;
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
+import backend.academy.linktracker.scrapper.domain.exception.InvalidTagAssignmentException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.domain.exception.TagAlreadyExistsException;
+import backend.academy.linktracker.scrapper.domain.exception.TagNotFoundException;
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
+import backend.academy.linktracker.scrapper.domain.model.Tag;
 import backend.academy.linktracker.scrapper.domain.model.TrackedLink;
 import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.util.RepositorySanitizers;
 import backend.academy.linktracker.scrapper.util.UriNormalizer;
 import java.net.URI;
 import java.sql.Array;
@@ -45,6 +50,9 @@ public class SqlScrapperRepository implements ScrapperRepository {
             rs.getTimestamp("last_updated_at") == null
                     ? null
                     : rs.getTimestamp("last_updated_at").toInstant());
+
+    private static final RowMapper<Tag> TAG_ROW_MAPPER =
+            (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name"));
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
@@ -132,7 +140,7 @@ public class SqlScrapperRepository implements ScrapperRepository {
 
         long subscriptionId = findRequiredSubscriptionId(chatId, linkId);
 
-        List<Long> tagIds = upsertNamesAndLoadIds("tags", safeTags);
+        List<Long> tagIds = upsertChatTagsAndLoadIds(chatId, safeTags);
         bindNamesToSubscription("subscription_tags", "tag_id", subscriptionId, tagIds);
 
         List<Long> filterIds = upsertNamesAndLoadIds("filters", safeFilters);
@@ -227,6 +235,116 @@ public class SqlScrapperRepository implements ScrapperRepository {
         jdbcTemplate.getJdbcTemplate().execute(sql);
     }
 
+    @Override
+    public List<Tag> getTags(long chatId) {
+        ensureChatExists(chatId);
+
+        String sql = """
+            select id, name
+            from tags
+            where chat_id = :chatId
+            order by id
+            """;
+
+        return jdbcTemplate.query(sql, new MapSqlParameterSource("chatId", chatId), TAG_ROW_MAPPER);
+    }
+
+    @Override
+    @Transactional
+    public Tag createTag(long chatId, String name) {
+        ensureChatExists(chatId);
+        String safeName = RepositorySanitizers.sanitizeName(name);
+
+        String sql = """
+        insert into tags(chat_id, name)
+        values (:chatId, :name)
+        returning id, name
+        """;
+
+        try {
+            return jdbcTemplate.queryForObject(
+                    sql,
+                    new MapSqlParameterSource().addValue("chatId", chatId).addValue("name", safeName),
+                    TAG_ROW_MAPPER);
+        } catch (DuplicateKeyException e) {
+            throw new TagAlreadyExistsException(chatId, safeName);
+        }
+    }
+
+    @Override
+    @Transactional
+    public Tag renameTag(long chatId, long tagId, String newName) {
+        ensureChatExists(chatId);
+        String safeName = RepositorySanitizers.sanitizeName(newName);
+
+        String sql = """
+        update tags
+        set name = :name
+        where id = :tagId
+          and chat_id = :chatId
+        returning id, name
+        """;
+
+        try {
+            Tag updated = jdbcTemplate.queryForObject(
+                    sql,
+                    new MapSqlParameterSource()
+                            .addValue("chatId", chatId)
+                            .addValue("tagId", tagId)
+                            .addValue("name", safeName),
+                    TAG_ROW_MAPPER);
+
+            if (updated == null) {
+                throw new TagNotFoundException(chatId, tagId);
+            }
+            return updated;
+        } catch (DuplicateKeyException e) {
+            throw new TagAlreadyExistsException(chatId, safeName);
+        } catch (EmptyResultDataAccessException e) {
+            throw new TagNotFoundException(chatId, tagId);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteTag(long chatId, long tagId) {
+        ensureChatExists(chatId);
+
+        String sql = """
+        delete from tags
+        where id = :tagId
+          and chat_id = :chatId
+        """;
+
+        int deleted = jdbcTemplate.update(
+                sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("tagId", tagId));
+
+        if (deleted == 0) {
+            throw new TagNotFoundException(chatId, tagId);
+        }
+    }
+
+    @Override
+    @Transactional
+    public TrackedLink replaceTags(long chatId, long linkId, List<Long> tagIds) {
+        ensureChatExists(chatId);
+
+        long subscriptionId = findRequiredSubscriptionId(chatId, linkId);
+        List<Long> safeTagIds = RepositorySanitizers.sanitizeIds(tagIds);
+        validateTagsBelongToChat(chatId, safeTagIds);
+
+        String deleteSql = """
+        delete from subscription_tags
+        where subscription_id = :subscriptionId
+        """;
+
+        jdbcTemplate.update(deleteSql, new MapSqlParameterSource("subscriptionId", subscriptionId));
+
+        bindNamesToSubscription("subscription_tags", "tag_id", subscriptionId, safeTagIds);
+
+        return loadTrackedLinkByLinkId(chatId, linkId);
+    }
+
     private void ensureChatExists(long chatId) {
         String sql = """
             select 1
@@ -266,27 +384,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
             return id;
         } catch (EmptyResultDataAccessException e) {
             throw new IllegalStateException("Link id not found for url: " + url, e);
-        }
-    }
-
-    private long findRequiredSubscriptionId(long chatId, long linkId) {
-        String sql = """
-            select id
-            from subscriptions
-            where chat_id = :chatId
-              and link_id = :linkId
-            """;
-
-        try {
-            Long id = jdbcTemplate.queryForObject(
-                    sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId), Long.class);
-
-            if (id == null) {
-                throw new IllegalStateException("Subscription not found for chatId=" + chatId + ", linkId=" + linkId);
-            }
-            return id;
-        } catch (EmptyResultDataAccessException e) {
-            throw new IllegalStateException("Subscription not found for chatId=" + chatId + ", linkId=" + linkId, e);
         }
     }
 
@@ -421,6 +518,108 @@ public class SqlScrapperRepository implements ScrapperRepository {
         }
 
         return List.of();
+    }
+
+    private List<Long> upsertChatTagsAndLoadIds(long chatId, List<String> names) {
+        if (names.isEmpty()) {
+            return List.of();
+        }
+
+        String insertSql = """
+        insert into tags(chat_id, name)
+        values (:chatId, :name)
+        on conflict (chat_id, name) do nothing
+        """;
+
+        SqlParameterSource[] batch = names.stream()
+                .map(name ->
+                        new MapSqlParameterSource().addValue("chatId", chatId).addValue("name", name))
+                .toArray(SqlParameterSource[]::new);
+
+        jdbcTemplate.batchUpdate(insertSql, batch);
+
+        String selectSql = """
+        select id
+        from tags
+        where chat_id = :chatId
+          and name in (:names)
+        order by id
+        """;
+
+        return jdbcTemplate.query(
+                selectSql,
+                new MapSqlParameterSource().addValue("chatId", chatId).addValue("names", names),
+                (rs, rowNum) -> rs.getLong("id"));
+    }
+
+    private void validateTagsBelongToChat(long chatId, List<Long> tagIds) {
+        if (tagIds.isEmpty()) {
+            return;
+        }
+
+        String sql = """
+        select count(*)
+        from tags
+        where chat_id = :chatId
+          and id in (:tagIds)
+        """;
+
+        Integer count = jdbcTemplate.queryForObject(
+                sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("tagIds", tagIds), Integer.class);
+
+        if (count == null || count != tagIds.size()) {
+            throw new InvalidTagAssignmentException(chatId, tagIds);
+        }
+    }
+
+    private long findRequiredSubscriptionId(long chatId, long linkId) {
+        String sql = """
+        select id
+        from subscriptions
+        where chat_id = :chatId
+          and link_id = :linkId
+        """;
+
+        try {
+            Long id = jdbcTemplate.queryForObject(
+                    sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId), Long.class);
+
+            if (id == null) {
+                throw new IllegalArgumentException(
+                        "Subscription not found for chatId=" + chatId + ", linkId=" + linkId);
+            }
+            return id;
+        } catch (EmptyResultDataAccessException e) {
+            throw new IllegalArgumentException("Subscription not found for chatId=" + chatId + ", linkId=" + linkId);
+        }
+    }
+
+    private TrackedLink loadTrackedLinkByLinkId(long chatId, long linkId) {
+        String sql = """
+        select
+            l.id as link_id,
+            l.url as url,
+            coalesce(array_agg(distinct t.name) filter (where t.name is not null), '{}'::text[]) as tags,
+            coalesce(array_agg(distinct f.name) filter (where f.name is not null), '{}'::text[]) as filters
+        from subscriptions s
+        join links l on l.id = s.link_id
+        left join subscription_tags st on st.subscription_id = s.id
+        left join tags t on t.id = st.tag_id
+        left join subscription_filters sf on sf.subscription_id = s.id
+        left join filters f on f.id = sf.filter_id
+        where s.chat_id = :chatId
+          and l.id = :linkId
+        group by s.id, l.id, l.url
+        """;
+
+        try {
+            return jdbcTemplate.queryForObject(
+                    sql,
+                    new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId),
+                    TRACKED_LINK_ROW_MAPPER);
+        } catch (EmptyResultDataAccessException e) {
+            throw new IllegalArgumentException("Link not found for chatId=" + chatId + ", linkId=" + linkId);
+        }
     }
 
     private record SubscriptionInfo(long subscriptionId, long linkId) {}

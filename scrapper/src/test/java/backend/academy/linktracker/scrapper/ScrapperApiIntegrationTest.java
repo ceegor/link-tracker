@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -189,5 +190,136 @@ public class ScrapperApiIntegrationTest {
                                 "tags", List.of(),
                                 "filters", List.of()))))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createAndGetTags_returnsSavedTags() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("work"));
+
+        mockMvc.perform(get("/tags").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.tags[0].name").value("work"));
+    }
+
+    @Test
+    void createSameTagNameInDifferentChats_returns200() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+        mockMvc.perform(post("/tg-chat/2")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/tags").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1));
+
+        mockMvc.perform(get("/tags").header("Tg-Chat-Id", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1));
+    }
+
+    @Test
+    void renameTag_returnsUpdatedTag() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk());
+
+        Long tagId = jdbcTemplate.queryForObject(
+                "select id from tags where chat_id = ? and name = ?", Long.class, 1L, "work");
+
+        mockMvc.perform(put("/tags/{tagId}", tagId)
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "job"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(tagId))
+                .andExpect(jsonPath("$.name").value("job"));
+    }
+
+    @Test
+    void replaceTags_updatesLinkTags() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "java"))))
+                .andExpect(status().isOk());
+
+        Long workTagId = jdbcTemplate.queryForObject(
+                "select id from tags where chat_id = ? and name = ?", Long.class, 1L, "work");
+        Long javaTagId = jdbcTemplate.queryForObject(
+                "select id from tags where chat_id = ? and name = ?", Long.class, 1L, "java");
+
+        mockMvc.perform(post("/links")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/user/repo",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
+                .andExpect(status().isOk());
+
+        Long linkId = jdbcTemplate.queryForObject(
+                "select id from links where url = ?", Long.class, "https://github.com/user/repo");
+
+        mockMvc.perform(put("/links/{linkId}/tags", linkId)
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("tagIds", List.of(javaTagId)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags[0]").value("java"));
+
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[0].tags[0]").value("java"));
+    }
+
+    @Test
+    void deleteTag_removesTag() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/tags")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "work"))))
+                .andExpect(status().isOk());
+
+        Long tagId = jdbcTemplate.queryForObject(
+                "select id from tags where chat_id = ? and name = ?", Long.class, 1L, "work");
+
+        mockMvc.perform(delete("/tags/{tagId}", tagId).header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/tags").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(0));
     }
 }

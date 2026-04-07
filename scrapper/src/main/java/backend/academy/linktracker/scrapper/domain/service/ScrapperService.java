@@ -1,9 +1,14 @@
 package backend.academy.linktracker.scrapper.domain.service;
 
 import backend.academy.linktracker.scrapper.api.dto.AddLinkRequest;
+import backend.academy.linktracker.scrapper.api.dto.CreateTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
+import backend.academy.linktracker.scrapper.api.dto.ListTagsResponse;
 import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
+import backend.academy.linktracker.scrapper.api.dto.ReplaceLinkTagsRequest;
+import backend.academy.linktracker.scrapper.api.dto.TagResponse;
 import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +60,52 @@ public class ScrapperService {
                 .addKeyValue("url", request.link())
                 .log("Remove link");
         var record = repo.removeLink(chatId, request.link());
+        return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
+    }
+
+    public ListTagsResponse getTags(long chatId) {
+        List<TagResponse> tags = repo.getTags(chatId).stream()
+                .map(tag -> new TagResponse(tag.id(), tag.name()))
+                .toList();
+        log.atInfo()
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("size", tags.size())
+                .log("Get tags");
+        return new ListTagsResponse(tags, tags.size());
+    }
+
+    public TagResponse createTag(long chatId, CreateTagRequest request) {
+        log.atInfo()
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("name", request.name())
+                .log("Create tag");
+
+        var tag = repo.createTag(chatId, request.name());
+        return new TagResponse(tag.id(), tag.name());
+    }
+
+    public TagResponse renameTag(long chatId, long tagId, RenameTagRequest request) {
+        log.atInfo()
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("tagId", tagId)
+                .addKeyValue("name", request.name())
+                .log("Rename tag");
+        var tag = repo.renameTag(chatId, tagId, request.name());
+        return new TagResponse(tag.id(), tag.name());
+    }
+
+    public void deleteTag(long chatId, long tagId) {
+        log.atInfo().addKeyValue("chatId", chatId).addKeyValue("tagId", tagId).log("Delete tag");
+        repo.deleteTag(chatId, tagId);
+    }
+
+    public LinkResponse replaceTags(long chatId, long linkId, ReplaceLinkTagsRequest request) {
+        log.atInfo()
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("linkId", linkId)
+                .addKeyValue("tagIds", request.tagIds())
+                .log("Replace tags");
+        var record = repo.replaceTags(chatId, linkId, request.tagIds());
         return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
     }
 }

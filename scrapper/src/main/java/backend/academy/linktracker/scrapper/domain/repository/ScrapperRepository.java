@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.repository;
 
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
+import backend.academy.linktracker.scrapper.domain.model.Tag;
 import backend.academy.linktracker.scrapper.domain.model.TrackedLink;
 import java.net.URI;
 import java.time.Instant;
@@ -23,4 +24,14 @@ public interface ScrapperRepository {
     void updateLastUpdated(long linkId, Instant lastUpdated);
 
     void clear();
+
+    List<Tag> getTags(long chatId);
+
+    Tag createTag(long chatId, String name);
+
+    Tag renameTag(long chatId, long tagId, String newName);
+
+    void deleteTag(long chatId, long tagId);
+
+    TrackedLink replaceTags(long chatId, long linkId, List<Long> tagIds);
 }

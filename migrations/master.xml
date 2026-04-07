@@ -14,5 +14,13 @@
             splitStatements="true"
             stripComments="false"/>
     </changeSet>
+    <changeSet id="01-tags-per-chat" author="e.leguenko">
+        <sqlFile
+            path="sql/01-tags-per-chat.sql"
+            relativeToChangelogFile="true"
+            splitStatements="true"
+            stripComments="false"/>
+    </changeSet>
+
 
 </databaseChangeLog>

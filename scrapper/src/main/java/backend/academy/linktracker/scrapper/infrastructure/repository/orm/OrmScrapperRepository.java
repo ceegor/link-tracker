@@ -2,9 +2,13 @@ package backend.academy.linktracker.scrapper.infrastructure.repository.orm;
 
 import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsException;
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
+import backend.academy.linktracker.scrapper.domain.exception.InvalidTagAssignmentException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.domain.exception.TagAlreadyExistsException;
+import backend.academy.linktracker.scrapper.domain.exception.TagNotFoundException;
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
+import backend.academy.linktracker.scrapper.domain.model.Tag;
 import backend.academy.linktracker.scrapper.domain.model.TrackedLink;
 import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
 import backend.academy.linktracker.scrapper.infrastructure.repository.orm.entity.ChatEntity;
@@ -17,6 +21,7 @@ import backend.academy.linktracker.scrapper.infrastructure.repository.orm.jpa.Fi
 import backend.academy.linktracker.scrapper.infrastructure.repository.orm.jpa.LinkJpaRepository;
 import backend.academy.linktracker.scrapper.infrastructure.repository.orm.jpa.SubscriptionJpaRepository;
 import backend.academy.linktracker.scrapper.infrastructure.repository.orm.jpa.TagJpaRepository;
+import backend.academy.linktracker.scrapper.util.RepositorySanitizers;
 import backend.academy.linktracker.scrapper.util.UriNormalizer;
 import jakarta.persistence.EntityManager;
 import java.net.URI;
@@ -29,6 +34,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -102,7 +108,7 @@ public class OrmScrapperRepository implements ScrapperRepository {
         }
 
         SubscriptionEntity subscription = new SubscriptionEntity(chat, linkEntity);
-        subscription.setTags(resolveTags(tags));
+        subscription.setTags(resolveTags(chat, tags));
         subscription.setFilters(resolveFilters(filters));
 
         SubscriptionEntity saved = subscriptionJpaRepository.save(subscription);
@@ -185,6 +191,90 @@ public class OrmScrapperRepository implements ScrapperRepository {
         """).executeUpdate();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Tag> getTags(long chatId) {
+        ensureChatExists(chatId);
+
+        return tagJpaRepository.findAllByChatIdOrderById(chatId).stream()
+                .map(tag -> new Tag(tag.getId(), tag.getName()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Tag createTag(long chatId, String name) {
+        ChatEntity chat = chatJpaRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
+        String safeName = RepositorySanitizers.sanitizeName(name);
+
+        if (tagJpaRepository.existsByChatIdAndName(chatId, safeName)) {
+            throw new TagAlreadyExistsException(chatId, safeName);
+        }
+
+        TagEntity saved = tagJpaRepository.save(new TagEntity(chat, safeName));
+        return new Tag(saved.getId(), saved.getName());
+    }
+
+    @Override
+    @Transactional
+    public Tag renameTag(long chatId, long tagId, String newName) {
+        ensureChatExists(chatId);
+        String safeName = RepositorySanitizers.sanitizeName(newName);
+
+        TagEntity tag = tagJpaRepository
+                .findByIdAndChatId(tagId, chatId)
+                .orElseThrow(() -> new TagNotFoundException(chatId, tagId));
+
+        if (!tag.getName().equals(safeName) && tagJpaRepository.existsByChatIdAndName(chatId, safeName)) {
+            throw new TagAlreadyExistsException(chatId, safeName);
+        }
+
+        tag.setName(safeName);
+
+        try {
+            TagEntity saved = tagJpaRepository.save(tag);
+            return new Tag(saved.getId(), saved.getName());
+        } catch (DataIntegrityViolationException e) {
+            throw new TagAlreadyExistsException(chatId, safeName);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteTag(long chatId, long tagId) {
+        ensureChatExists(chatId);
+
+        TagEntity tag = tagJpaRepository
+                .findByIdAndChatId(tagId, chatId)
+                .orElseThrow(() -> new TagNotFoundException(chatId, tagId));
+
+        tagJpaRepository.delete(tag);
+    }
+
+    @Override
+    @Transactional
+    public TrackedLink replaceTags(long chatId, long linkId, List<Long> tagIds) {
+        ensureChatExists(chatId);
+
+        SubscriptionEntity subscription = subscriptionJpaRepository
+                .findDetailedByChatIdAndLinkId(chatId, linkId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Subscription not found for chatId=" + chatId + ", linkId=" + linkId));
+
+        List<Long> safeTagIds = RepositorySanitizers.sanitizeIds(tagIds);
+        List<TagEntity> tags =
+                safeTagIds.isEmpty() ? List.of() : tagJpaRepository.findAllByChatIdAndIdIn(chatId, safeTagIds);
+
+        if (tags.size() != safeTagIds.size()) {
+            throw new InvalidTagAssignmentException(chatId, safeTagIds);
+        }
+
+        subscription.setTags(new LinkedHashSet<>(tags));
+        SubscriptionEntity saved = subscriptionJpaRepository.save(subscription);
+
+        return toTrackedLink(saved);
+    }
+
     private void ensureChatExists(long chatId) {
         if (!chatJpaRepository.existsById(chatId)) {
             throw new ChatNotFoundException(chatId);
@@ -199,19 +289,20 @@ public class OrmScrapperRepository implements ScrapperRepository {
                 subscription.getFilters().stream().map(FilterEntity::getName).toList());
     }
 
-    private Set<TagEntity> resolveTags(List<String> tags) {
+    private Set<TagEntity> resolveTags(ChatEntity chat, List<String> tags) {
         List<String> safeTags = sanitizeNames(tags);
         if (safeTags.isEmpty()) {
             return Set.of();
         }
 
-        List<TagEntity> existing = tagJpaRepository.findByNameIn(safeTags);
+        long chatId = chat.getId();
+        List<TagEntity> existing = tagJpaRepository.findAllByChatIdAndNameIn(chatId, safeTags);
         Set<String> existingNames =
                 existing.stream().map(TagEntity::getName).collect(java.util.stream.Collectors.toSet());
 
         List<TagEntity> created = safeTags.stream()
                 .filter(name -> !existingNames.contains(name))
-                .map(TagEntity::new)
+                .map(name -> new TagEntity(chat, name))
                 .map(tagJpaRepository::save)
                 .toList();
 

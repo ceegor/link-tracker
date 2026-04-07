@@ -29,6 +29,17 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionEnt
         """)
     Optional<SubscriptionEntity> findDetailedByChatIdAndLinkUrl(long chatId, String url);
 
+    @Query("""
+    select distinct s
+    from SubscriptionEntity s
+    join fetch s.link
+    left join fetch s.tags
+    left join fetch s.filters
+    where s.chat.id = :chatId
+      and s.link.id = :linkId
+    """)
+    Optional<SubscriptionEntity> findDetailedByChatIdAndLinkId(long chatId, long linkId);
+
     boolean existsByChatIdAndLinkId(long chatId, long linkId);
 
     long countByLinkId(long linkId);
