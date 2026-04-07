@@ -31,7 +31,6 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(prefix = "app", name = "access-type", havingValue = "SQL", matchIfMissing = true)
@@ -61,7 +60,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void registerChat(long chatId) {
         String sql = """
             insert into chats(id)
@@ -76,7 +74,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void deleteChat(long chatId) {
         String sql = """
             delete from chats
@@ -114,7 +111,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink addLink(long chatId, URI link, List<String> tags, List<String> filters) {
         ensureChatExists(chatId);
 
@@ -150,7 +146,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink removeLink(long chatId, URI link) {
         ensureChatExists(chatId);
 
@@ -199,7 +194,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void updateLastUpdated(long linkId, Instant lastUpdated) {
         String sql = """
             update links
@@ -219,7 +213,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void clear() {
         String sql = """
             truncate table subscription_filters,
@@ -250,7 +243,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public Tag createTag(long chatId, String name) {
         ensureChatExists(chatId);
         String safeName = RepositorySanitizers.sanitizeName(name);
@@ -272,7 +264,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public Tag renameTag(long chatId, long tagId, String newName) {
         ensureChatExists(chatId);
         String safeName = RepositorySanitizers.sanitizeName(newName);
@@ -306,7 +297,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void deleteTag(long chatId, long tagId) {
         ensureChatExists(chatId);
 
@@ -325,7 +315,6 @@ public class SqlScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink replaceTags(long chatId, long linkId, List<Long> tagIds) {
         ensureChatExists(chatId);
 

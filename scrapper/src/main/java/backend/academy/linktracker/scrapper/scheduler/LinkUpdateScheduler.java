@@ -3,7 +3,7 @@ package backend.academy.linktracker.scrapper.scheduler;
 import backend.academy.linktracker.scrapper.bot.BotClient;
 import backend.academy.linktracker.scrapper.bot.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.checker.CompositeLinkChecker;
-import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.domain.service.LinkMonitoringService;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,14 +16,17 @@ import org.springframework.stereotype.Component;
 public class LinkUpdateScheduler {
 
     private final SchedulerProperties props;
-    private final ScrapperRepository repo;
+    private final LinkMonitoringService linkMonitoringService;
     private final CompositeLinkChecker checker;
     private final BotClient botClient;
 
     public LinkUpdateScheduler(
-            SchedulerProperties props, ScrapperRepository repo, CompositeLinkChecker checker, BotClient botClient) {
+            SchedulerProperties props,
+            LinkMonitoringService linkMonitoringService,
+            CompositeLinkChecker checker,
+            BotClient botClient) {
         this.props = props;
-        this.repo = repo;
+        this.linkMonitoringService = linkMonitoringService;
         this.checker = checker;
         this.botClient = botClient;
     }
@@ -34,13 +37,13 @@ public class LinkUpdateScheduler {
 
         int sent = 0;
 
-        for (var link : repo.findAllMonitoredLinks()) {
+        for (var link : linkMonitoringService.findAllMonitoredLinks()) {
             try {
                 Instant current = checker.fetchLastUpdated(link.url());
                 Instant prev = link.lastUpdated();
 
                 if (prev == null) {
-                    repo.updateLastUpdated(link.id(), current);
+                    linkMonitoringService.updateLastUpdated(link.id(), current);
                     continue;
                 }
 
@@ -53,7 +56,7 @@ public class LinkUpdateScheduler {
 
                     botClient.sendUpdate(update);
 
-                    repo.updateLastUpdated(link.id(), current);
+                    linkMonitoringService.updateLastUpdated(link.id(), current);
                     sent++;
                 }
             } catch (Exception e) {

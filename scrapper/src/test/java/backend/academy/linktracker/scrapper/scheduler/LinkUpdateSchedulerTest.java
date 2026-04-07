@@ -8,7 +8,7 @@ import backend.academy.linktracker.scrapper.bot.BotClient;
 import backend.academy.linktracker.scrapper.bot.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.checker.CompositeLinkChecker;
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
-import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.domain.service.LinkMonitoringService;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import java.net.URI;
 import java.time.Duration;
@@ -20,7 +20,7 @@ import org.mockito.ArgumentCaptor;
 
 public class LinkUpdateSchedulerTest {
 
-    private ScrapperRepository repo;
+    private LinkMonitoringService linkMonitoringService;
     private CompositeLinkChecker checker;
     private BotClient botClient;
     private SchedulerProperties properties;
@@ -28,7 +28,7 @@ public class LinkUpdateSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        repo = mock(ScrapperRepository.class);
+        linkMonitoringService = mock(LinkMonitoringService.class);
         checker = mock(CompositeLinkChecker.class);
         botClient = mock(BotClient.class);
 
@@ -36,7 +36,7 @@ public class LinkUpdateSchedulerTest {
         properties.setEnabled(true);
         properties.setInterval(Duration.ofSeconds(1));
 
-        scheduler = new LinkUpdateScheduler(properties, repo, checker, botClient);
+        scheduler = new LinkUpdateScheduler(properties, linkMonitoringService, checker, botClient);
     }
 
     @Test
@@ -46,14 +46,15 @@ public class LinkUpdateSchedulerTest {
         URI url = URI.create("https://github.com/user/repo");
         Instant fetched = Instant.parse("2025-03-09T10:00:00Z");
 
-        when(repo.findAllMonitoredLinks()).thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
+        when(linkMonitoringService.findAllMonitoredLinks())
+                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
 
         when(checker.fetchLastUpdated(eq(url))).thenReturn(fetched);
 
         scheduler.tick();
 
         verify(botClient, never()).sendUpdate(any());
-        verify(repo).updateLastUpdated(linkId, fetched);
+        verify(linkMonitoringService).updateLastUpdated(linkId, fetched);
     }
 
     @Test
@@ -64,7 +65,7 @@ public class LinkUpdateSchedulerTest {
         Instant first = Instant.parse("2025-03-09T10:00:00Z");
         Instant second = Instant.parse("2025-03-09T11:00:00Z");
 
-        when(repo.findAllMonitoredLinks())
+        when(linkMonitoringService.findAllMonitoredLinks())
                 .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)))
                 .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), first)));
 
@@ -81,8 +82,8 @@ public class LinkUpdateSchedulerTest {
         assertThat(sent.tgChatIds()).containsExactly(chatId);
         assertThat(sent.description()).contains("Обнаружено обновление");
 
-        verify(repo).updateLastUpdated(linkId, first);
-        verify(repo).updateLastUpdated(linkId, second);
+        verify(linkMonitoringService).updateLastUpdated(linkId, first);
+        verify(linkMonitoringService).updateLastUpdated(linkId, second);
     }
 
     @Test
@@ -99,7 +100,7 @@ public class LinkUpdateSchedulerTest {
         Instant first = Instant.parse("2025-03-09T10:00:00Z");
         Instant second = Instant.parse("2025-03-09T11:00:00Z");
 
-        when(repo.findAllMonitoredLinks())
+        when(linkMonitoringService.findAllMonitoredLinks())
                 .thenReturn(List.of(
                         new MonitoredLink(watchedLinkId, watchedUrl, List.of(watcherChatId), null),
                         new MonitoredLink(otherLinkId, otherUrl, List.of(otherChatId), null)))
@@ -129,7 +130,7 @@ public class LinkUpdateSchedulerTest {
 
         scheduler.tick();
 
-        verifyNoInteractions(repo);
+        verifyNoInteractions(linkMonitoringService);
         verifyNoInteractions(checker);
         verifyNoInteractions(botClient);
     }
@@ -140,13 +141,14 @@ public class LinkUpdateSchedulerTest {
         long linkId = 10L;
         URI url = URI.create("https://github.com/user/repo");
 
-        when(repo.findAllMonitoredLinks()).thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
+        when(linkMonitoringService.findAllMonitoredLinks())
+                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
 
         when(checker.fetchLastUpdated(eq(url))).thenThrow(new RuntimeException("GitHub 500"));
 
         scheduler.tick();
 
         verify(botClient, never()).sendUpdate(any());
-        verify(repo, never()).updateLastUpdated(anyLong(), any(Instant.class));
+        verify(linkMonitoringService, never()).updateLastUpdated(anyLong(), any(Instant.class));
     }
 }

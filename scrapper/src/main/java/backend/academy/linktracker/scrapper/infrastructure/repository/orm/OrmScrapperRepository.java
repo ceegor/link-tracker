@@ -36,7 +36,6 @@ import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(prefix = "app", name = "access-type", havingValue = "ORM")
@@ -65,7 +64,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void registerChat(long chatId) {
         if (chatJpaRepository.existsById(chatId)) {
             throw new ChatAlreadyExistsException(chatId);
@@ -75,14 +73,12 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void deleteChat(long chatId) {
         ChatEntity chat = chatJpaRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
         chatJpaRepository.delete(chat);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<TrackedLink> getLinks(long chatId) {
         ensureChatExists(chatId);
 
@@ -92,7 +88,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink addLink(long chatId, URI link, List<String> tags, List<String> filters) {
         ChatEntity chat = chatJpaRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
 
@@ -117,7 +112,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink removeLink(long chatId, URI link) {
         ensureChatExists(chatId);
 
@@ -142,7 +136,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Collection<MonitoredLink> findAllMonitoredLinks() {
         return subscriptionJpaRepository.findAllDetailed().stream()
                 .collect(java.util.stream.Collectors.groupingBy(
@@ -166,7 +159,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void updateLastUpdated(long linkId, Instant lastUpdated) {
         LinkEntity link = linkJpaRepository
                 .findById(linkId)
@@ -177,7 +169,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void clear() {
         entityManager.createNativeQuery("""
         truncate table subscription_filters,
@@ -192,7 +183,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<Tag> getTags(long chatId) {
         ensureChatExists(chatId);
 
@@ -202,7 +192,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public Tag createTag(long chatId, String name) {
         ChatEntity chat = chatJpaRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
         String safeName = RepositorySanitizers.sanitizeName(name);
@@ -216,7 +205,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public Tag renameTag(long chatId, long tagId, String newName) {
         ensureChatExists(chatId);
         String safeName = RepositorySanitizers.sanitizeName(newName);
@@ -240,7 +228,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public void deleteTag(long chatId, long tagId) {
         ensureChatExists(chatId);
 
@@ -252,7 +239,6 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
-    @Transactional
     public TrackedLink replaceTags(long chatId, long linkId, List<Long> tagIds) {
         ensureChatExists(chatId);
 
@@ -270,9 +256,9 @@ public class OrmScrapperRepository implements ScrapperRepository {
         }
 
         subscription.setTags(new LinkedHashSet<>(tags));
-        SubscriptionEntity saved = subscriptionJpaRepository.save(subscription);
+        subscriptionJpaRepository.save(subscription);
 
-        return toTrackedLink(saved);
+        return toTrackedLink(subscription);
     }
 
     private void ensureChatExists(long chatId) {

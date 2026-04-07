@@ -13,6 +13,7 @@ import backend.academy.linktracker.scrapper.domain.repository.ScrapperRepository
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -24,16 +25,19 @@ public class ScrapperService {
         this.repo = repo;
     }
 
+    @Transactional
     public void registerChat(long chatId) {
         log.atInfo().addKeyValue("chatId", chatId).log("Register chat");
         repo.registerChat(chatId);
     }
 
+    @Transactional
     public void deleteChat(long chatId) {
         log.atInfo().addKeyValue("chatId", chatId).log("Delete chat");
         repo.deleteChat(chatId);
     }
 
+    @Transactional(readOnly = true)
     public ListLinksResponse getLinks(long chatId) {
         List<LinkResponse> links = repo.getLinks(chatId).stream()
                 .map(r -> new LinkResponse(r.id(), r.url(), r.tags(), r.filters()))
@@ -45,6 +49,7 @@ public class ScrapperService {
         return new ListLinksResponse(links, links.size());
     }
 
+    @Transactional
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -54,6 +59,7 @@ public class ScrapperService {
         return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
     }
 
+    @Transactional
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -63,6 +69,7 @@ public class ScrapperService {
         return new LinkResponse(record.id(), record.url(), record.tags(), record.filters());
     }
 
+    @Transactional(readOnly = true)
     public ListTagsResponse getTags(long chatId) {
         List<TagResponse> tags = repo.getTags(chatId).stream()
                 .map(tag -> new TagResponse(tag.id(), tag.name()))
@@ -74,6 +81,7 @@ public class ScrapperService {
         return new ListTagsResponse(tags, tags.size());
     }
 
+    @Transactional
     public TagResponse createTag(long chatId, CreateTagRequest request) {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -84,6 +92,7 @@ public class ScrapperService {
         return new TagResponse(tag.id(), tag.name());
     }
 
+    @Transactional
     public TagResponse renameTag(long chatId, long tagId, RenameTagRequest request) {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
@@ -94,11 +103,13 @@ public class ScrapperService {
         return new TagResponse(tag.id(), tag.name());
     }
 
+    @Transactional
     public void deleteTag(long chatId, long tagId) {
         log.atInfo().addKeyValue("chatId", chatId).addKeyValue("tagId", tagId).log("Delete tag");
         repo.deleteTag(chatId, tagId);
     }
 
+    @Transactional
     public LinkResponse replaceTags(long chatId, long linkId, ReplaceLinkTagsRequest request) {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
