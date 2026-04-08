@@ -1,14 +1,10 @@
 package backend.academy.linktracker.scrapper.scheduler;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import backend.academy.linktracker.scrapper.bot.BotClient;
-import backend.academy.linktracker.scrapper.bot.dto.LinkUpdate;
-import backend.academy.linktracker.scrapper.checker.CompositeLinkChecker;
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
 import backend.academy.linktracker.scrapper.domain.service.LinkMonitoringService;
+import backend.academy.linktracker.scrapper.domain.service.LinkUpdateProcessingService;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import java.net.URI;
 import java.time.Duration;
@@ -16,112 +12,80 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 public class LinkUpdateSchedulerTest {
 
     private LinkMonitoringService linkMonitoringService;
-    private CompositeLinkChecker checker;
-    private BotClient botClient;
+    private LinkUpdateProcessingService processingService;
     private SchedulerProperties properties;
     private LinkUpdateScheduler scheduler;
 
     @BeforeEach
     void setUp() {
         linkMonitoringService = mock(LinkMonitoringService.class);
-        checker = mock(CompositeLinkChecker.class);
-        botClient = mock(BotClient.class);
+        processingService = mock(LinkUpdateProcessingService.class);
 
         properties = new SchedulerProperties();
         properties.setEnabled(true);
         properties.setInterval(Duration.ofSeconds(1));
+        properties.setBatchSize(2);
 
-        scheduler = new LinkUpdateScheduler(properties, linkMonitoringService, checker, botClient);
+        scheduler = new LinkUpdateScheduler(properties, linkMonitoringService, processingService);
     }
 
     @Test
-    void firstTick_onlyStoresLastUpdated_andDoesNotSendNotification() {
-        long chatId = 1L;
-        long linkId = 10L;
-        URI url = URI.create("https://github.com/user/repo");
-        Instant fetched = Instant.parse("2025-03-09T10:00:00Z");
+    void tick_processesSingleBatch() {
+        MonitoredLink first = new MonitoredLink(
+                10L, URI.create("https://github.com/user/repo1"), List.of(1L), Instant.parse("2026-03-09T10:00:00Z"));
 
-        when(linkMonitoringService.findAllMonitoredLinks())
-                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
+        MonitoredLink second = new MonitoredLink(
+                20L, URI.create("https://github.com/user/repo2"), List.of(2L), Instant.parse("2026-03-09T11:00:00Z"));
 
-        when(checker.fetchLastUpdated(eq(url))).thenReturn(fetched);
+        when(linkMonitoringService.findMonitoredLinksBatch(0L, 2)).thenReturn(List.of(first, second));
+        when(linkMonitoringService.findMonitoredLinksBatch(20L, 2)).thenReturn(List.of());
+
+        when(processingService.process(first)).thenReturn(1);
+        when(processingService.process(second)).thenReturn(2);
 
         scheduler.tick();
 
-        verify(botClient, never()).sendUpdate(any());
-        verify(linkMonitoringService).updateLastUpdated(linkId, fetched);
+        verify(linkMonitoringService).findMonitoredLinksBatch(0L, 2);
+        verify(linkMonitoringService).findMonitoredLinksBatch(20L, 2);
+        verify(processingService).process(first);
+        verify(processingService).process(second);
     }
 
     @Test
-    void secondTick_withNewerTimestamp_sendsNotification() {
-        long chatId = 1L;
-        long linkId = 10L;
-        URI url = URI.create("https://github.com/user/repo");
-        Instant first = Instant.parse("2025-03-09T10:00:00Z");
-        Instant second = Instant.parse("2025-03-09T11:00:00Z");
+    void tick_processesMultipleBatches() {
+        MonitoredLink first = new MonitoredLink(
+                10L, URI.create("https://github.com/user/repo1"), List.of(1L), Instant.parse("2026-03-09T10:00:00Z"));
 
-        when(linkMonitoringService.findAllMonitoredLinks())
-                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)))
-                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), first)));
+        MonitoredLink second = new MonitoredLink(
+                20L, URI.create("https://github.com/user/repo2"), List.of(2L), Instant.parse("2026-03-09T11:00:00Z"));
 
-        when(checker.fetchLastUpdated(eq(url))).thenReturn(first, second);
+        MonitoredLink third = new MonitoredLink(
+                30L,
+                URI.create("https://stackoverflow.com/questions/123/test"),
+                List.of(3L),
+                Instant.parse("2026-03-09T12:00:00Z"));
 
-        scheduler.tick();
-        scheduler.tick();
+        when(linkMonitoringService.findMonitoredLinksBatch(0L, 2)).thenReturn(List.of(first, second));
+        when(linkMonitoringService.findMonitoredLinksBatch(20L, 2)).thenReturn(List.of(third));
+        when(linkMonitoringService.findMonitoredLinksBatch(30L, 2)).thenReturn(List.of());
 
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient, times(1)).sendUpdate(captor.capture());
-
-        LinkUpdate sent = captor.getValue();
-        assertThat(sent.url()).isEqualTo(url);
-        assertThat(sent.tgChatIds()).containsExactly(chatId);
-        assertThat(sent.description()).contains("Обнаружено обновление");
-
-        verify(linkMonitoringService).updateLastUpdated(linkId, first);
-        verify(linkMonitoringService).updateLastUpdated(linkId, second);
-    }
-
-    @Test
-    void notificationIsSentOnlyToWatchersOfThatLink() {
-        long watcherChatId = 1L;
-        long otherChatId = 2L;
-
-        long watchedLinkId = 10L;
-        long otherLinkId = 20L;
-
-        URI watchedUrl = URI.create("https://github.com/user/repo");
-        URI otherUrl = URI.create("https://github.com/other/another-repo");
-
-        Instant first = Instant.parse("2025-03-09T10:00:00Z");
-        Instant second = Instant.parse("2025-03-09T11:00:00Z");
-
-        when(linkMonitoringService.findAllMonitoredLinks())
-                .thenReturn(List.of(
-                        new MonitoredLink(watchedLinkId, watchedUrl, List.of(watcherChatId), null),
-                        new MonitoredLink(otherLinkId, otherUrl, List.of(otherChatId), null)))
-                .thenReturn(List.of(
-                        new MonitoredLink(watchedLinkId, watchedUrl, List.of(watcherChatId), first),
-                        new MonitoredLink(otherLinkId, otherUrl, List.of(otherChatId), first)));
-
-        when(checker.fetchLastUpdated(eq(watchedUrl))).thenReturn(first, second);
-
-        when(checker.fetchLastUpdated(eq(otherUrl))).thenReturn(first, first);
+        when(processingService.process(first)).thenReturn(1);
+        when(processingService.process(second)).thenReturn(1);
+        when(processingService.process(third)).thenReturn(1);
 
         scheduler.tick();
-        scheduler.tick();
 
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient, times(1)).sendUpdate(captor.capture());
+        verify(linkMonitoringService).findMonitoredLinksBatch(0L, 2);
+        verify(linkMonitoringService).findMonitoredLinksBatch(20L, 2);
+        verify(linkMonitoringService, never()).findMonitoredLinksBatch(30L, 2);
 
-        LinkUpdate sent = captor.getValue();
-        assertThat(sent.url()).isEqualTo(watchedUrl);
-        assertThat(sent.tgChatIds()).containsExactly(watcherChatId);
-        assertThat(sent.tgChatIds()).doesNotContain(otherChatId);
+        verify(processingService).process(first);
+        verify(processingService).process(second);
+        verify(processingService).process(third);
     }
 
     @Test
@@ -131,24 +95,28 @@ public class LinkUpdateSchedulerTest {
         scheduler.tick();
 
         verifyNoInteractions(linkMonitoringService);
-        verifyNoInteractions(checker);
-        verifyNoInteractions(botClient);
+        verifyNoInteractions(processingService);
     }
 
     @Test
-    void checkerFailure_doesNotCrashScheduler_andDoesNotSendNotification() {
-        long chatId = 1L;
-        long linkId = 10L;
-        URI url = URI.create("https://github.com/user/repo");
+    void processingFailure_doesNotStopScheduler() {
+        MonitoredLink first = new MonitoredLink(
+                10L, URI.create("https://github.com/user/repo1"), List.of(1L), Instant.parse("2026-03-09T10:00:00Z"));
 
-        when(linkMonitoringService.findAllMonitoredLinks())
-                .thenReturn(List.of(new MonitoredLink(linkId, url, List.of(chatId), null)));
+        MonitoredLink second = new MonitoredLink(
+                20L, URI.create("https://github.com/user/repo2"), List.of(2L), Instant.parse("2026-03-09T11:00:00Z"));
 
-        when(checker.fetchLastUpdated(eq(url))).thenThrow(new RuntimeException("GitHub 500"));
+        when(linkMonitoringService.findMonitoredLinksBatch(0L, 2)).thenReturn(List.of(first, second));
+        when(linkMonitoringService.findMonitoredLinksBatch(20L, 2)).thenReturn(List.of());
+
+        when(processingService.process(first)).thenThrow(new RuntimeException("GitHub 500"));
+        when(processingService.process(second)).thenReturn(1);
 
         scheduler.tick();
 
-        verify(botClient, never()).sendUpdate(any());
-        verify(linkMonitoringService, never()).updateLastUpdated(anyLong(), any(Instant.class));
+        verify(processingService).process(first);
+        verify(processingService).process(second);
+        verify(linkMonitoringService).findMonitoredLinksBatch(0L, 2);
+        verify(linkMonitoringService).findMonitoredLinksBatch(20L, 2);
     }
 }

@@ -4,13 +4,16 @@ import backend.academy.linktracker.scrapper.util.Lists;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record SoQuestionsResponse(List<Item> items) {
-    public SoQuestionsResponse {
+public record SoQuestionDetailsResponse(List<Item> items) {
+    public SoQuestionDetailsResponse {
         items = Lists.copyOrEmpty(items);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Item(@JsonProperty("last_activity_date") Long lastActivityDate) {}
+    public record Item(
+            @Nullable String title,
+            @Nullable @JsonProperty("last_activity_date") Long lastActivityDate) {}
 }

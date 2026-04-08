@@ -40,34 +40,77 @@ public class GithubLinkCheckerTest {
     }
 
     @Test
-    void fetchLastUpdated_returnsPushedAt() {
-        wireMock.stubFor(get(urlEqualTo("/repos/user/repo"))
+    void check_returnsNewIssue() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("state", equalTo("all"))
+                .withQueryParam("sort", equalTo("created"))
+                .withQueryParam("direction", equalTo("desc"))
+                .withQueryParam("per_page", equalTo("100"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
-                {
-                    "pushed_at": "2026-03-09T10:15:30Z",
-                    "updated_at": "2026-03-09T09:00:00Z"
-                }
-                """)));
+                        [
+                          {
+                            "title": "Bug report",
+                            "body": "Issue body",
+                            "created_at": "2026-03-09T10:15:30Z",
+                            "user": { "login": "alice" }
+                          }
+                        ]
+                        """)));
 
-        Instant result = checker.fetchLastUpdated(URI.create("https://github.com/user/repo"));
-        assertThat(result).isEqualTo(Instant.parse("2026-03-09T10:15:30Z"));
+        var result = checker.check(URI.create("https://github.com/user/repo"), Instant.parse("2026-03-09T09:00:00Z"));
+
+        assertThat(result.lastUpdated()).isEqualTo(Instant.parse("2026-03-09T10:15:30Z"));
+        assertThat(result.updates()).hasSize(1);
+        assertThat(result.updates().getFirst().eventType()).isEqualTo("Новый Issue");
+        assertThat(result.updates().getFirst().title()).isEqualTo("Bug report");
+        assertThat(result.updates().getFirst().author()).isEqualTo("alice");
+        assertThat(result.updates().getFirst().preview()).isEqualTo("Issue body");
     }
 
     @Test
-    void fetchLastUpdated_fallsBackToUpdatedAt() {
-        wireMock.stubFor(get(urlEqualTo("/repos/user/repo"))
+    void check_returnsNewPullRequest() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
-                      {
-                        "pushed_at": null,
-                        "updated_at": "2026-03-09T09:00:00Z"
-                      }
-                      """)));
+                        [
+                          {
+                            "title": "Add feature",
+                            "body": "PR body",
+                            "created_at": "2026-03-09T12:00:00Z",
+                            "user": { "login": "bob" },
+                            "pull_request": { "url": "https://api.github.com/repos/user/repo/pulls/1" }
+                          }
+                        ]
+                        """)));
 
-        Instant result = checker.fetchLastUpdated(URI.create("https://github.com/user/repo"));
-        assertThat(result).isEqualTo(Instant.parse("2026-03-09T09:00:00Z"));
+        var result = checker.check(URI.create("https://github.com/user/repo"), Instant.parse("2026-03-09T11:00:00Z"));
+
+        assertThat(result.updates()).hasSize(1);
+        assertThat(result.updates().getFirst().eventType()).isEqualTo("Новый PR");
+    }
+
+    @Test
+    void check_filtersOutOldItems() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                        [
+                          {
+                            "title": "Old issue",
+                            "body": "Old body",
+                            "created_at": "2026-03-09T08:00:00Z",
+                            "user": { "login": "alice" }
+                          }
+                        ]
+                        """)));
+
+        var result = checker.check(URI.create("https://github.com/user/repo"), Instant.parse("2026-03-09T09:00:00Z"));
+
+        assertThat(result.updates()).isEmpty();
+        assertThat(result.lastUpdated()).isEqualTo(Instant.parse("2026-03-09T09:00:00Z"));
     }
 }

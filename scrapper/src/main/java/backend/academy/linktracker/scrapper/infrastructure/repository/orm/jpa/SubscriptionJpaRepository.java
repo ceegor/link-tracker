@@ -72,4 +72,14 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionEnt
         join fetch s.link
         """)
     List<SubscriptionEntity> findAllDetailed();
+
+    @Query("""
+        select distinct s
+        from SubscriptionEntity s
+        join fetch s.link
+        left join fetch s.tags
+        left join fetch s.filters
+        where s.link.id in :linkIds
+    """)
+    List<SubscriptionEntity> findAllDetailedByLinkIdIn(List<Long> linkIds);
 }

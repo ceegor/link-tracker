@@ -24,11 +24,12 @@ app:
   scheduler:
     enabled: true
     interval: 10s
+    batch-size: 100
   bot:
     base-url: ${BOT_BASE_URL:http://localhost:8080}
     connect-timeout: 3s
     read-timeout: 5s
-    transport: GRPC
+    transport: HTTP
     grpc-host: localhost
     grpc-port: 9090
   stackoverflow:
