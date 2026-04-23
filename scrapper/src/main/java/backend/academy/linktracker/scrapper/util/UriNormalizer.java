@@ -1,24 +1,44 @@
 package backend.academy.linktracker.scrapper.util;
 
+import org.springframework.stereotype.Component;
 import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
 
-public final class UriNormalizer {
+@Component
+public class UriNormalizer {
 
-    private UriNormalizer() {}
-
-    public static URI normalize(URI uri) {
-        String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
-        String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
-        String path = uri.getPath();
-
-        if (path != null && path.length() > 1 && path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
+    public URI normalize(URI uri) {
+        if (uri == null) {
+            throw new IllegalArgumentException("Link must not be null");
         }
+        if (uri.getScheme() == null || uri.getHost() == null) {
+            throw new IllegalArgumentException("Link must be absolute");
+        }
+
+        String path = normalizePath(uri.getPath());
 
         try {
-            return new URI(scheme, uri.getUserInfo(), host, uri.getPort(), path, uri.getQuery(), null);
-        } catch (Exception e) {
-            return URI.create(uri.toString().trim());
+            return new URI(
+                uri.getScheme().toLowerCase(Locale.ROOT),
+                uri.getUserInfo(),
+                uri.getHost().toLowerCase(Locale.ROOT),
+                uri.getPort(),
+                path,
+                uri.getQuery(),
+                null);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("Invalid link: " + uri, e);
         }
+    }
+
+    private String normalizePath(String path) {
+        if (path == null || path.isEmpty()) {
+            return null;
+        }
+        if (path.length() > 1 && path.endsWith("/")) {
+            return path.substring(0, path.length() - 1);
+        }
+        return path;
     }
 }

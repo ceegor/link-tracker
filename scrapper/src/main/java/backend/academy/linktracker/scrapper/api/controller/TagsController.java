@@ -4,7 +4,7 @@ import backend.academy.linktracker.scrapper.api.dto.CreateTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.ListTagsResponse;
 import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.TagResponse;
-import backend.academy.linktracker.scrapper.domain.service.ScrapperService;
+import backend.academy.linktracker.scrapper.domain.service.TagService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,21 +23,21 @@ public class TagsController {
 
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
-    private final ScrapperService service;
+    private final TagService tagService;
 
-    public TagsController(ScrapperService service) {
-        this.service = service;
+    public TagsController(TagService tagService) {
+        this.tagService = tagService;
     }
 
     @GetMapping
     public ResponseEntity<ListTagsResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
-        return ResponseEntity.ok(service.getTags(chatId));
+        return ResponseEntity.ok(tagService.getTags(chatId));
     }
 
     @PostMapping
     public ResponseEntity<TagResponse> create(
             @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody CreateTagRequest request) {
-        return ResponseEntity.ok(service.createTag(chatId, request));
+        return ResponseEntity.ok(tagService.createTag(chatId, request));
     }
 
     @PutMapping("/{tagId}")
@@ -45,12 +45,12 @@ public class TagsController {
             @RequestHeader(TG_CHAT_HEADER) long chatId,
             @PathVariable long tagId,
             @Valid @RequestBody RenameTagRequest request) {
-        return ResponseEntity.ok(service.renameTag(chatId, tagId, request));
+        return ResponseEntity.ok(tagService.renameTag(chatId, tagId, request));
     }
 
     @DeleteMapping("/{tagId}")
     public ResponseEntity<Void> delete(@RequestHeader(TG_CHAT_HEADER) long chatId, @PathVariable long tagId) {
-        service.deleteTag(chatId, tagId);
+        tagService.deleteTag(chatId, tagId);
         return ResponseEntity.ok().build();
     }
 }

@@ -34,7 +34,7 @@ public class TagEntity {
     @JoinColumn(name = "chat_id", nullable = false)
     private ChatEntity chat;
 
-    @Column(name = "name", nullable = false, unique = true)
+    @Column(name = "name", nullable = false)
     private String name;
 
     public TagEntity(ChatEntity chat, String name) {

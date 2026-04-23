@@ -5,7 +5,7 @@ import backend.academy.linktracker.scrapper.api.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.api.dto.ReplaceLinkTagsRequest;
-import backend.academy.linktracker.scrapper.domain.service.ScrapperService;
+import backend.academy.linktracker.scrapper.domain.service.LinkService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,21 +24,21 @@ public class LinksController {
 
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
-    private final ScrapperService service;
+    private final LinkService linkService;
 
-    public LinksController(ScrapperService service) {
-        this.service = service;
+    public LinksController(LinkService linkService) {
+        this.linkService = linkService;
     }
 
     @GetMapping
     public ResponseEntity<ListLinksResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
-        return ResponseEntity.ok(service.getLinks(chatId));
+        return ResponseEntity.ok(linkService.getLinks(chatId));
     }
 
     @PostMapping
     public ResponseEntity<LinkResponse> add(
             @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody AddLinkRequest request) {
-        return ResponseEntity.ok(service.addLink(chatId, request));
+        return ResponseEntity.ok(linkService.addLink(chatId, request));
     }
 
     @PutMapping("/{linkId}/tags")
@@ -46,12 +46,12 @@ public class LinksController {
             @RequestHeader(TG_CHAT_HEADER) long chatId,
             @PathVariable long linkId,
             @Valid @RequestBody ReplaceLinkTagsRequest request) {
-        return ResponseEntity.ok(service.replaceTags(chatId, linkId, request));
+        return ResponseEntity.ok(linkService.replaceTags(chatId, linkId, request));
     }
 
     @DeleteMapping
     public ResponseEntity<LinkResponse> remove(
             @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody RemoveLinkRequest request) {
-        return ResponseEntity.ok(service.removeLink(chatId, request));
+        return ResponseEntity.ok(linkService.removeLink(chatId, request));
     }
 }

@@ -11,6 +11,8 @@ public interface TagJpaRepository extends JpaRepository<TagEntity, Long> {
 
     Optional<TagEntity> findByIdAndChatId(long tagId, long chatId);
 
+    Optional<TagEntity> findByChatIdAndName(long chatId, String name);
+
     boolean existsByChatIdAndName(long chatId, String name);
 
     List<TagEntity> findAllByChatIdAndNameIn(long chatId, Collection<String> names);

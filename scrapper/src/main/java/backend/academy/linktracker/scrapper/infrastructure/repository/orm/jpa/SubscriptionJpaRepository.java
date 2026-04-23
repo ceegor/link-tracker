@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.infrastructure.repository.orm.jpa;
 
 import backend.academy.linktracker.scrapper.infrastructure.repository.orm.entity.SubscriptionEntity;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,9 +43,26 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionEnt
 
     boolean existsByChatIdAndLinkId(long chatId, long linkId);
 
+    Optional<SubscriptionEntity> findByChatIdAndLinkId(long chatId, long linkId);
+
     long countByLinkId(long linkId);
 
-    List<SubscriptionEntity> findAllByLinkId(long linkId);
+    @Query("""
+        select distinct s
+        from SubscriptionEntity s
+        join fetch s.chat
+        join fetch s.link
+        where s.link.id in :linkIds
+        """)
+    List<SubscriptionEntity> findAllByLinkIdInWithChatAndLink(Collection<Long> linkIds);
+
+    @Query("""
+        select distinct s
+        from SubscriptionEntity s
+        join fetch s.chat
+        join fetch s.link
+        """)
+    List<SubscriptionEntity> findAllWithChatAndLink();
 
     @Query("""
         select distinct s

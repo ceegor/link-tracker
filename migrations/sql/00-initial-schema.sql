@@ -23,7 +23,9 @@ create table if not exists subscriptions (
 
 create table if not exists tags (
     id bigserial primary key,
-    name text not null unique
+    chat_id bigint not null references chats(id) on delete cascade,
+    name text not null,
+    constraint uq_tags_chat_name unique (chat_id, name)
 );
 
 create table if not exists subscription_tags (
@@ -46,6 +48,8 @@ create table if not exists subscription_filters (
 create index if not exists idx_subscriptions_chat_id on subscriptions(chat_id);
 
 create index if not exists idx_subscriptions_link_id on subscriptions(link_id);
+
+create index if not exists idx_tags_chat_id on tags(chat_id);
 
 create index if not exists idx_subscription_tags_subscription_id on subscription_tags(subscription_id);
 
