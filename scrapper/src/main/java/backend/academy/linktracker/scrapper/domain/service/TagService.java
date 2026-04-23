@@ -24,7 +24,8 @@ public class TagService {
     private final TagRepository tagRepository;
     private final RepositorySanitizers repositorySanitizers;
 
-    public TagService(ChatRepository chatRepository, TagRepository tagRepository, RepositorySanitizers repositorySanitizers) {
+    public TagService(
+            ChatRepository chatRepository, TagRepository tagRepository, RepositorySanitizers repositorySanitizers) {
         this.chatRepository = chatRepository;
         this.tagRepository = tagRepository;
         this.repositorySanitizers = repositorySanitizers;

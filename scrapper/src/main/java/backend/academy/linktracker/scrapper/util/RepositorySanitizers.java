@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.util;
 
-import org.springframework.stereotype.Component;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 @Component
 public class RepositorySanitizers {

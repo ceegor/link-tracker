@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.util;
 
-import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import org.springframework.stereotype.Component;
 
 @Component
 public class UriNormalizer {
@@ -20,13 +20,13 @@ public class UriNormalizer {
 
         try {
             return new URI(
-                uri.getScheme().toLowerCase(Locale.ROOT),
-                uri.getUserInfo(),
-                uri.getHost().toLowerCase(Locale.ROOT),
-                uri.getPort(),
-                path,
-                uri.getQuery(),
-                null);
+                    uri.getScheme().toLowerCase(Locale.ROOT),
+                    uri.getUserInfo(),
+                    uri.getHost().toLowerCase(Locale.ROOT),
+                    uri.getPort(),
+                    path,
+                    uri.getQuery(),
+                    null);
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("Invalid link: " + uri, e);
         }
