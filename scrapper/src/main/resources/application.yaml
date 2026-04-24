@@ -25,6 +25,7 @@ app:
     enabled: true
     interval: 10s
     batch-size: 100
+    parallelism: 4
   bot:
     base-url: ${BOT_BASE_URL:http://localhost:8080}
     connect-timeout: 3s

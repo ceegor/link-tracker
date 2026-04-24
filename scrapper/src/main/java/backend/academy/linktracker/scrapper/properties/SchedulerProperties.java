@@ -27,4 +27,8 @@ public class SchedulerProperties {
     @Min(50)
     @Max(500)
     private int batchSize = 100;
+
+    @Min(1)
+    @Max(32)
+    private int parallelism = 4;
 }

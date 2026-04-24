@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = {"app.telegram.commands-menu-enabled=false", "app.telegram.polling-enabled=false"})
 @AutoConfigureMockMvc
-public class BotUpdatesControllerTest {
+public class BotNotificationsControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -35,18 +35,13 @@ public class BotUpdatesControllerTest {
     private TelegramSender telegramSender;
 
     @Test
-    void postUpdates_returns200_andSendsMessages() throws Exception {
-        mockMvc.perform(post("/updates")
+    void postNotifications_returns200_andSendsMessages() throws Exception {
+        mockMvc.perform(post("/notifications")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "id",
-                                1,
-                                "url",
-                                "https://github.com/user/repo",
-                                "description",
-                                "Update!",
-                                "tgChatIds",
-                                List.of(100, 200)))))
+                                "type", "LINK_UPDATE",
+                                "text", "Update!",
+                                "tgChatIds", List.of(100, 200)))))
                 .andExpect(status().isOk());
 
         verify(telegramSender).sendMessage(eq(100L), contains("Update!"));
@@ -54,10 +49,10 @@ public class BotUpdatesControllerTest {
     }
 
     @Test
-    void postInvalidUpdate_returns400() throws Exception {
-        mockMvc.perform(post("/updates")
+    void postInvalidNotification_returns400() throws Exception {
+        mockMvc.perform(post("/notifications")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("id", 1))))
+                        .content(objectMapper.writeValueAsString(Map.of("type", "LINK_UPDATE"))))
                 .andExpect(status().isBadRequest());
     }
 }

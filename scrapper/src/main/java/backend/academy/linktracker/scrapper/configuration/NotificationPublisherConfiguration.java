@@ -1,8 +1,8 @@
 package backend.academy.linktracker.scrapper.configuration;
 
-import backend.academy.linktracker.scrapper.bot.BotClient;
-import backend.academy.linktracker.scrapper.bot.GrpcBotClient;
-import backend.academy.linktracker.scrapper.bot.RestClientBotClient;
+import backend.academy.linktracker.scrapper.bot.GrpcNotificationPublisher;
+import backend.academy.linktracker.scrapper.bot.HttpNotificationPublisher;
+import backend.academy.linktracker.scrapper.bot.NotificationPublisher;
 import backend.academy.linktracker.scrapper.properties.BotClientProperties;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -14,7 +14,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-public class BotClientConfiguration {
+public class NotificationPublisherConfiguration {
 
     @Bean
     public RestClient botRestClient(RestClient.Builder builder, BotClientProperties botClientProperties) {
@@ -32,8 +32,8 @@ public class BotClientConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "HTTP", matchIfMissing = true)
-    public BotClient restBotClient(RestClient botRestClient) {
-        return new RestClientBotClient(botRestClient);
+    public NotificationPublisher httpNotificationPublisher(RestClient botRestClient) {
+        return new HttpNotificationPublisher(botRestClient);
     }
 
     @Bean(destroyMethod = "shutdownNow")
@@ -46,7 +46,7 @@ public class BotClientConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "GRPC")
-    public BotClient grpcBotClient(ManagedChannel botGrpcChannel) {
-        return new GrpcBotClient(botGrpcChannel);
+    public NotificationPublisher grpcNotificationPublisher(ManagedChannel botGrpcChannel) {
+        return new GrpcNotificationPublisher(botGrpcChannel);
     }
 }

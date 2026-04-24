@@ -3,8 +3,10 @@ package backend.academy.linktracker.scrapper.domain.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import backend.academy.linktracker.scrapper.bot.BotClient;
-import backend.academy.linktracker.scrapper.bot.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.bot.BotNotificationFactory;
+import backend.academy.linktracker.scrapper.bot.NotificationPublisher;
+import backend.academy.linktracker.scrapper.bot.dto.BotNotification;
+import backend.academy.linktracker.scrapper.bot.dto.NotificationType;
 import backend.academy.linktracker.scrapper.checker.CompositeLinkChecker;
 import backend.academy.linktracker.scrapper.checker.DetectedLinkUpdate;
 import backend.academy.linktracker.scrapper.checker.LinkCheckResult;
@@ -20,16 +22,19 @@ public class LinkUpdateProcessingServiceTest {
 
     private LinkMonitoringService linkMonitoringService;
     private CompositeLinkChecker checker;
-    private BotClient botClient;
+    private NotificationPublisher notificationPublisher;
+    private BotNotificationFactory notificationFactory;
     private LinkUpdateProcessingService service;
 
     @BeforeEach
     void setUp() {
         linkMonitoringService = mock(LinkMonitoringService.class);
         checker = mock(CompositeLinkChecker.class);
-        botClient = mock(BotClient.class);
+        notificationPublisher = mock(NotificationPublisher.class);
+        notificationFactory = new BotNotificationFactory();
 
-        service = new LinkUpdateProcessingService(linkMonitoringService, checker, botClient);
+        service = new LinkUpdateProcessingService(
+                linkMonitoringService, checker, notificationPublisher, notificationFactory);
     }
 
     @Test
@@ -44,7 +49,7 @@ public class LinkUpdateProcessingServiceTest {
 
         assertThat(sent).isZero();
         verify(linkMonitoringService).updateLastUpdated(10L, fetched);
-        verifyNoInteractions(botClient);
+        verifyNoInteractions(notificationPublisher);
     }
 
     @Test
@@ -70,20 +75,19 @@ public class LinkUpdateProcessingServiceTest {
 
         assertThat(sent).isEqualTo(2);
 
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient, times(2)).sendUpdate(captor.capture());
+        ArgumentCaptor<BotNotification> captor = ArgumentCaptor.forClass(BotNotification.class);
+        verify(notificationPublisher, times(2)).publish(captor.capture());
 
-        List<LinkUpdate> updates = captor.getAllValues();
-        assertThat(updates).hasSize(2);
-        assertThat(updates.get(0).url()).isEqualTo(link.url());
-        assertThat(updates.get(0).tgChatIds()).containsExactly(1L, 2L);
-        assertThat(updates.get(0).description()).contains("Новый Issue");
-        assertThat(updates.get(0).description()).contains("Bug report");
-        assertThat(updates.get(0).description()).contains("alice");
+        List<BotNotification> notifications = captor.getAllValues();
+        assertThat(notifications).hasSize(2);
+        assertThat(notifications.get(0).type()).isEqualTo(NotificationType.LINK_UPDATE);
+        assertThat(notifications.get(0).tgChatIds()).containsExactly(1L, 2L);
+        assertThat(notifications.get(0).text()).contains("Bug report");
+        assertThat(notifications.get(0).text()).contains("alice");
 
-        assertThat(updates.get(1).description()).contains("Новый PR");
-        assertThat(updates.get(1).description()).contains("Add feature");
-        assertThat(updates.get(1).description()).contains("bob");
+        assertThat(notifications.get(1).type()).isEqualTo(NotificationType.LINK_UPDATE);
+        assertThat(notifications.get(1).text()).contains("Add feature");
+        assertThat(notifications.get(1).text()).contains("bob");
 
         verify(linkMonitoringService).updateLastUpdated(10L, newest);
     }
@@ -100,7 +104,7 @@ public class LinkUpdateProcessingServiceTest {
         int sent = service.process(link);
 
         assertThat(sent).isZero();
-        verifyNoInteractions(botClient);
+        verifyNoInteractions(notificationPublisher);
         verify(linkMonitoringService).updateLastUpdated(10L, newerTimestamp);
     }
 
@@ -115,7 +119,7 @@ public class LinkUpdateProcessingServiceTest {
         int sent = service.process(link);
 
         assertThat(sent).isZero();
-        verifyNoInteractions(botClient);
+        verifyNoInteractions(notificationPublisher);
         verify(linkMonitoringService, never()).updateLastUpdated(anyLong(), any());
     }
 
@@ -134,10 +138,11 @@ public class LinkUpdateProcessingServiceTest {
 
         service.process(link);
 
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient).sendUpdate(captor.capture());
+        ArgumentCaptor<BotNotification> captor = ArgumentCaptor.forClass(BotNotification.class);
+        verify(notificationPublisher).publish(captor.capture());
 
-        assertThat(captor.getValue().description()).contains("x".repeat(200));
-        assertThat(captor.getValue().description()).doesNotContain("x".repeat(201));
+        assertThat(captor.getValue().type()).isEqualTo(NotificationType.LINK_UPDATE);
+        assertThat(captor.getValue().text()).contains("x".repeat(200));
+        assertThat(captor.getValue().text()).doesNotContain("x".repeat(201));
     }
 }

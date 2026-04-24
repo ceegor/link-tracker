@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.checker.so;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
@@ -142,6 +143,21 @@ public class StackoverflowLinkCheckerTest {
 
         assertThat(result.updates()).isEmpty();
         assertThat(result.lastUpdated()).isEqualTo(Instant.ofEpochSecond(1741515330));
+    }
+
+    @Test
+    void check_throwsWhenStackoverflowApiIsUnavailable() {
+        wireMock.stubFor(get(urlPathEqualTo("/questions/12345678"))
+                .withQueryParam("site", equalTo("stackoverflow"))
+                .withQueryParam("filter", equalTo("default"))
+                .withQueryParam("key", equalTo("test-key"))
+                .withQueryParam("access_token", equalTo("test-token"))
+                .willReturn(aResponse().withStatus(503)));
+
+        assertThatThrownBy(() -> checker.check(
+                        URI.create("https://stackoverflow.com/questions/12345678/example-question"),
+                        Instant.ofEpochSecond(1741510000)))
+                .isInstanceOf(org.springframework.web.client.HttpServerErrorException.ServiceUnavailable.class);
     }
 
     private void stubQuestionDetails() {

@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.checker.github;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
@@ -112,5 +113,19 @@ public class GithubLinkCheckerTest {
 
         assertThat(result.updates()).isEmpty();
         assertThat(result.lastUpdated()).isEqualTo(Instant.parse("2026-03-09T09:00:00Z"));
+    }
+
+    @Test
+    void check_throwsWhenGithubApiIsUnavailable() {
+        wireMock.stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("state", equalTo("all"))
+                .withQueryParam("sort", equalTo("created"))
+                .withQueryParam("direction", equalTo("desc"))
+                .withQueryParam("per_page", equalTo("100"))
+                .willReturn(aResponse().withStatus(503)));
+
+        assertThatThrownBy(() -> checker.check(
+                        URI.create("https://github.com/user/repo"), Instant.parse("2026-03-09T09:00:00Z")))
+                .isInstanceOf(org.springframework.web.client.HttpServerErrorException.ServiceUnavailable.class);
     }
 }
