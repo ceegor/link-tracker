@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.api.controller;
 
 import backend.academy.linktracker.bot.api.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.api.error.ApiErrorResponseFactory;
+import jakarta.validation.ConstraintViolationException;
 import java.net.BindException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,7 @@ public class ApiExceptionHandler {
         this.factory = factory;
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
+    @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class, ConstraintViolationException.class})
     public ResponseEntity<ApiErrorResponse> handleValidation(Exception ex) {
         return badRequest("Validation failed", ex);
     }

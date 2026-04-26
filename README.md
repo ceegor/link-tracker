@@ -125,7 +125,7 @@ java -jar scrapper/target/scrapper-0.0.1.jar
 **Windows**
 
 ```shell
-java -jar bot\target\bot-0.0.1.jar
+java -jar bot\target\bot-0.0.1-exec.jar
 ```
 
 **Linux/macOS**

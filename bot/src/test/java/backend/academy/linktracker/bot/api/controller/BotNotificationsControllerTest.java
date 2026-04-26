@@ -22,7 +22,11 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(
         classes = BotApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.telegram.commands-menu-enabled=false", "app.telegram.polling-enabled=false"})
+        properties = {
+            "app.telegram.commands-menu-enabled=false",
+            "app.telegram.polling-enabled=false",
+            "app.notifications.kafka.consumer-enabled=false"
+        })
 @AutoConfigureMockMvc
 public class BotNotificationsControllerTest {
 

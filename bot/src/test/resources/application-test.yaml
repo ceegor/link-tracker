@@ -6,3 +6,9 @@ app:
     debug: false
     polling-enabled: false
     commands-menu-enabled: false
+  scrapper:
+    base-url: http://localhost:8081
+    transport: HTTP
+  notifications:
+    kafka:
+      consumer-enabled: false

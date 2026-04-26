@@ -1,11 +1,8 @@
-package backend.academy.linktracker.scrapper.configuration;
+package backend.academy.linktracker.scrapper.configuration.publisher;
 
-import backend.academy.linktracker.scrapper.bot.GrpcNotificationPublisher;
 import backend.academy.linktracker.scrapper.bot.HttpNotificationPublisher;
 import backend.academy.linktracker.scrapper.bot.NotificationPublisher;
 import backend.academy.linktracker.scrapper.properties.BotClientProperties;
-import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 import java.net.http.HttpClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -14,7 +11,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-public class NotificationPublisherConfiguration {
+@ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "HTTP")
+public class HttpNotificationPublisherConfiguration {
 
     @Bean
     public RestClient botRestClient(RestClient.Builder builder, BotClientProperties botClientProperties) {
@@ -31,22 +29,7 @@ public class NotificationPublisherConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "HTTP", matchIfMissing = true)
     public NotificationPublisher httpNotificationPublisher(RestClient botRestClient) {
         return new HttpNotificationPublisher(botRestClient);
-    }
-
-    @Bean(destroyMethod = "shutdownNow")
-    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "GRPC")
-    public ManagedChannel botGrpcChannel(BotClientProperties props) {
-        return ManagedChannelBuilder.forAddress(props.getGrpcHost(), props.getGrpcPort())
-                .usePlaintext()
-                .build();
-    }
-
-    @Bean
-    @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "GRPC")
-    public NotificationPublisher grpcNotificationPublisher(ManagedChannel botGrpcChannel) {
-        return new GrpcNotificationPublisher(botGrpcChannel);
     }
 }

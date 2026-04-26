@@ -9,6 +9,17 @@ spring:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: bot
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:29092,localhost:39092}
+    consumer:
+      group-id: link-tracker-bot
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: backend.academy.linktracker.bot.api.dto.BotNotification
+        spring.json.trusted.packages: backend.academy.linktracker.bot.api.dto
 
 app:
   scrapper:
@@ -25,3 +36,7 @@ app:
     debug: false
     polling-enabled: true
     commands-menu-enabled: true
+  notifications:
+    kafka:
+      topic: ${LINK_UPDATES_TOPIC:link-updates}
+      consumer-enabled: true

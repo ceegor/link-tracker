@@ -31,6 +31,7 @@ public class ScrapperClientProperties {
 
     public enum Transport {
         HTTP,
-        GRPC
+        GRPC,
+        KAFKA
     }
 }

@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.properties;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import java.time.Duration;
 import lombok.EqualsAndHashCode;
@@ -25,7 +26,10 @@ public class BotClientProperties {
     @URL
     private String baseUrl;
 
-    private Transport transport = Transport.HTTP;
+    private Transport transport = Transport.KAFKA;
     private String grpcHost = "localhost";
     private int grpcPort = 9090;
+
+    @NotBlank
+    private String kafkaTopic = "link-updates";
 }
