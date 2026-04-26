@@ -1,10 +1,15 @@
 package backend.academy.linktracker.scrapper.checker.github;
 
+import backend.academy.linktracker.scrapper.checker.DetectedLinkUpdate;
+import backend.academy.linktracker.scrapper.checker.LinkCheckResult;
 import backend.academy.linktracker.scrapper.checker.LinkChecker;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -23,23 +28,53 @@ public class GithubLinkChecker implements LinkChecker {
     }
 
     @Override
-    public Instant fetchLastUpdated(URI url) {
+    public LinkCheckResult check(URI url, @Nullable Instant lastSeenAt) {
         List<String> seg = pathSegments(url);
         String owner = seg.get(0);
         String repo = seg.get(1);
 
-        GithubRepoResponse resp = client.get()
-                .uri("/repos/{owner}/{repo}", owner, repo)
+        GithubIssueResponse[] response = client.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/repos/{owner}/{repo}/issues")
+                        .queryParam("state", "all")
+                        .queryParam("sort", "created")
+                        .queryParam("direction", "desc")
+                        .queryParam("per_page", 100)
+                        .build(owner, repo))
                 .retrieve()
-                .body(GithubRepoResponse.class);
+                .body(GithubIssueResponse[].class);
 
-        if (resp == null) {
+        if (response == null) {
             throw new IllegalStateException("Github response is null");
         }
 
-        if (resp.pushed_at() != null) return resp.pushed_at();
-        if (resp.updated_at() != null) return resp.updated_at();
-        return Instant.EPOCH;
+        List<GithubIssueResponse> items = Arrays.stream(response).toList();
+
+        Instant newestSeen = items.stream()
+                .map(GithubIssueResponse::created_at)
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(lastSeenAt != null ? lastSeenAt : Instant.EPOCH);
+
+        if (lastSeenAt != null && newestSeen.isBefore(lastSeenAt)) {
+            newestSeen = lastSeenAt;
+        }
+
+        List<DetectedLinkUpdate> updates = items.stream()
+                .filter(item -> item.created_at() != null)
+                .filter(item -> lastSeenAt == null || item.created_at().isAfter(lastSeenAt))
+                .sorted(Comparator.comparing(GithubIssueResponse::created_at))
+                .map(item -> new DetectedLinkUpdate(
+                        item.pull_request() != null ? "Новый PR" : "Новый Issue",
+                        item.title(),
+                        item.user() != null && item.user().login() != null
+                                ? item.user().login()
+                                : "unknown",
+                        item.created_at(),
+                        item.body()))
+                .toList();
+
+        return new LinkCheckResult(newestSeen, updates);
     }
 
     private static List<String> pathSegments(URI url) {

@@ -9,16 +9,28 @@ spring:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: scrapper
+  datasource:
+    url: ${SCRAPPER_DB_URL:jdbc:postgresql://localhost:55432/link_tracker}
+    username: ${SCRAPPER_DB_USERNAME:postgres}
+    password: ${SCRAPPER_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: file:./migrations/master.xml
+
 
 app:
+  access-type: SQL
   scheduler:
     enabled: true
     interval: 10s
+    batch-size: 100
+    parallelism: 4
   bot:
     base-url: ${BOT_BASE_URL:http://localhost:8080}
     connect-timeout: 3s
     read-timeout: 5s
-    transport: GRPC
+    transport: HTTP
     grpc-host: localhost
     grpc-port: 9090
   stackoverflow:

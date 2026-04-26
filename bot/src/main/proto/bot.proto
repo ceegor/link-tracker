@@ -8,13 +8,17 @@ option java_outer_classname = "BotProto";
 
 import "google/protobuf/empty.proto";
 
-message LinkUpdateGrpcRequest {
-    int64 id = 1;
-    string url = 2;
-    string description = 3;
-    repeated int64 tg_chat_ids = 4;
+enum NotificationTypeGrpc {
+    LINK_UPDATE = 0;
+    PROCESSING_FAILURE_REPORT = 1;
+}
+
+message BotNotificationGrpcRequest {
+    NotificationTypeGrpc type = 1;
+    string text = 2;
+    repeated int64 tg_chat_ids = 3;
 }
 
 service BotGrpcService {
-    rpc SendUpdate(LinkUpdateGrpcRequest) returns (google.protobuf.Empty);
+    rpc SendNotification(BotNotificationGrpcRequest) returns (google.protobuf.Empty);
 }

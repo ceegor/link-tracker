@@ -1,9 +1,13 @@
 package backend.academy.linktracker.scrapper.checker.so;
 
+import backend.academy.linktracker.scrapper.checker.DetectedLinkUpdate;
+import backend.academy.linktracker.scrapper.checker.LinkCheckResult;
 import backend.academy.linktracker.scrapper.checker.LinkChecker;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -28,28 +32,136 @@ public class StackoverflowLinkChecker implements LinkChecker {
     }
 
     @Override
-    public Instant fetchLastUpdated(URI url) {
+    public LinkCheckResult check(URI url, @Nullable Instant lastSeenAt) {
         List<String> seg = pathSegments(url);
-        String id = seg.get(1);
+        String questionId = seg.get(1);
 
-        SoQuestionsResponse resp = client.get()
+        SoQuestionDetailsResponse questionResponse = client.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/questions/{id}")
                         .queryParam("site", "stackoverflow")
+                        .queryParam("filter", "default")
                         .queryParam("key", auth.key())
                         .queryParam("access_token", auth.accessToken())
-                        .build(id))
+                        .build(questionId))
                 .retrieve()
-                .body(SoQuestionsResponse.class);
+                .body(SoQuestionDetailsResponse.class);
 
-        if (resp == null
-                || resp.items() == null
-                || resp.items().isEmpty()
-                || resp.items().get(0).lastActivityDate() == null) {
-            return Instant.EPOCH;
+        SoAnswersResponse answersResponse = client.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/questions/{id}/answers")
+                        .queryParam("site", "stackoverflow")
+                        .queryParam("filter", "withbody")
+                        .queryParam("sort", "creation")
+                        .queryParam("order", "desc")
+                        .queryParam("key", auth.key())
+                        .queryParam("access_token", auth.accessToken())
+                        .build(questionId))
+                .retrieve()
+                .body(SoAnswersResponse.class);
+
+        SoCommentsResponse commentsResponse = client.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/questions/{id}/comments")
+                        .queryParam("site", "stackoverflow")
+                        .queryParam("filter", "withbody")
+                        .queryParam("sort", "creation")
+                        .queryParam("order", "desc")
+                        .queryParam("key", auth.key())
+                        .queryParam("access_token", auth.accessToken())
+                        .build(questionId))
+                .retrieve()
+                .body(SoCommentsResponse.class);
+
+        String questionTitle = extractQuestionTitle(questionResponse);
+
+        List<DetectedLinkUpdate> answerUpdates = answersResponse == null
+                ? List.of()
+                : answersResponse.items().stream()
+                        .filter(item -> item.creationDate() != null)
+                        .filter(item -> lastSeenAt == null
+                                || Instant.ofEpochSecond(item.creationDate()).isAfter(lastSeenAt))
+                        .sorted(Comparator.comparing(item -> Instant.ofEpochSecond(item.creationDate())))
+                        .map(item -> new DetectedLinkUpdate(
+                                "Новый ответ",
+                                questionTitle,
+                                item.owner() != null && item.owner().displayName() != null
+                                        ? item.owner().displayName()
+                                        : "unknown",
+                                Instant.ofEpochSecond(item.creationDate()),
+                                item.body()))
+                        .toList();
+
+        List<DetectedLinkUpdate> commentUpdates = commentsResponse == null
+                ? List.of()
+                : commentsResponse.items().stream()
+                        .filter(item -> item.creationDate() != null)
+                        .filter(item -> lastSeenAt == null
+                                || Instant.ofEpochSecond(item.creationDate()).isAfter(lastSeenAt))
+                        .sorted(Comparator.comparing(item -> Instant.ofEpochSecond(item.creationDate())))
+                        .map(item -> new DetectedLinkUpdate(
+                                "Новый комментарий",
+                                questionTitle,
+                                item.owner() != null && item.owner().displayName() != null
+                                        ? item.owner().displayName()
+                                        : "unknown",
+                                Instant.ofEpochSecond(item.creationDate()),
+                                item.body()))
+                        .toList();
+
+        List<DetectedLinkUpdate> updates = java.util.stream.Stream.concat(
+                        answerUpdates.stream(), commentUpdates.stream())
+                .sorted(Comparator.comparing(DetectedLinkUpdate::createdAt))
+                .toList();
+
+        Instant newestQuestionActivity = extractQuestionLastActivity(questionResponse);
+        Instant newestAnswerActivity = answersResponse == null
+                ? null
+                : answersResponse.items().stream()
+                        .map(SoAnswersResponse.Item::lastActivityDate)
+                        .filter(java.util.Objects::nonNull)
+                        .map(Instant::ofEpochSecond)
+                        .max(Comparator.naturalOrder())
+                        .orElse(null);
+
+        Instant newestCommentActivity = commentsResponse == null
+                ? null
+                : commentsResponse.items().stream()
+                        .map(SoCommentsResponse.Item::creationDate)
+                        .filter(java.util.Objects::nonNull)
+                        .map(Instant::ofEpochSecond)
+                        .max(Comparator.naturalOrder())
+                        .orElse(null);
+
+        Instant newestSeen = java.util.stream.Stream.of(
+                        newestQuestionActivity, newestAnswerActivity, newestCommentActivity)
+                .filter(java.util.Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(lastSeenAt != null ? lastSeenAt : Instant.EPOCH);
+
+        if (lastSeenAt != null && newestSeen.isBefore(lastSeenAt)) {
+            newestSeen = lastSeenAt;
         }
 
-        return Instant.ofEpochSecond(resp.items().get(0).lastActivityDate());
+        return new LinkCheckResult(newestSeen, updates);
+    }
+
+    private static String extractQuestionTitle(@Nullable SoQuestionDetailsResponse response) {
+        if (response == null || response.items().isEmpty()) {
+            return "StackOverflow question";
+        }
+
+        String title = response.items().getFirst().title();
+        return title == null || title.isBlank() ? "StackOverflow question" : title;
+    }
+
+    private static @Nullable Instant extractQuestionLastActivity(@Nullable SoQuestionDetailsResponse response) {
+        if (response == null || response.items().isEmpty()) {
+            return null;
+        }
+
+        Long lastActivityDate = response.items().getFirst().lastActivityDate();
+        return lastActivityDate == null ? null : Instant.ofEpochSecond(lastActivityDate);
     }
 
     private static List<String> pathSegments(URI url) {
