@@ -39,6 +39,7 @@ lint:
 
 test:
   stage: test
+  timeout: 20m
   needs:
     - build
   services:
