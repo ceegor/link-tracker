@@ -12,7 +12,8 @@ import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.domain.exception.LinkNotFoundException;
-import backend.academy.linktracker.scrapper.domain.service.ScrapperService;
+import backend.academy.linktracker.scrapper.domain.service.ChatService;
+import backend.academy.linktracker.scrapper.domain.service.LinkService;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -22,16 +23,18 @@ import org.springframework.grpc.server.service.GrpcService;
 @GrpcService
 public class ScrapperGrpcEndpoint extends ScrapperGrpcServiceGrpc.ScrapperGrpcServiceImplBase {
 
-    private final ScrapperService scrapperService;
+    private final ChatService chatService;
+    private final LinkService linkService;
 
-    public ScrapperGrpcEndpoint(ScrapperService scrapperService) {
-        this.scrapperService = scrapperService;
+    public ScrapperGrpcEndpoint(ChatService chatService, LinkService linkService) {
+        this.chatService = chatService;
+        this.linkService = linkService;
     }
 
     @Override
     public void registerChat(ChatIdRequest request, StreamObserver<Empty> responseObserver) {
         try {
-            scrapperService.registerChat(request.getChatId());
+            chatService.registerChat(request.getChatId());
             responseObserver.onNext(Empty.getDefaultInstance());
             responseObserver.onCompleted();
         } catch (ChatAlreadyExistsException e) {
@@ -45,14 +48,14 @@ public class ScrapperGrpcEndpoint extends ScrapperGrpcServiceGrpc.ScrapperGrpcSe
 
     @Override
     public void deleteChat(ChatIdRequest request, StreamObserver<Empty> responseObserver) {
-        scrapperService.deleteChat(request.getChatId());
+        chatService.deleteChat(request.getChatId());
         responseObserver.onNext(Empty.getDefaultInstance());
         responseObserver.onCompleted();
     }
 
     @Override
     public void getLinks(ChatIdRequest request, StreamObserver<ListLinksGrpcResponse> responseObserver) {
-        var response = scrapperService.getLinks(request.getChatId());
+        var response = linkService.getLinks(request.getChatId());
 
         var grpcResponse = ListLinksGrpcResponse.newBuilder()
                 .addAllLinks(response.links().stream().map(this::toGrpc).toList())
@@ -66,7 +69,7 @@ public class ScrapperGrpcEndpoint extends ScrapperGrpcServiceGrpc.ScrapperGrpcSe
     @Override
     public void addLink(AddLinkGrpcRequest request, StreamObserver<LinkGrpcResponse> responseObserver) {
         try {
-            LinkResponse response = scrapperService.addLink(
+            LinkResponse response = linkService.addLink(
                     request.getChatId(),
                     new AddLinkRequest(URI.create(request.getLink()), request.getTagsList(), request.getFiltersList()));
 
@@ -88,8 +91,8 @@ public class ScrapperGrpcEndpoint extends ScrapperGrpcServiceGrpc.ScrapperGrpcSe
     @Override
     public void removeLink(RemoveLinkGrpcRequest request, StreamObserver<LinkGrpcResponse> responseObserver) {
         try {
-            LinkResponse response = scrapperService.removeLink(
-                    request.getChatId(), new RemoveLinkRequest(URI.create(request.getLink())));
+            LinkResponse response =
+                    linkService.removeLink(request.getChatId(), new RemoveLinkRequest(URI.create(request.getLink())));
 
             responseObserver.onNext(toGrpc(response));
             responseObserver.onCompleted();

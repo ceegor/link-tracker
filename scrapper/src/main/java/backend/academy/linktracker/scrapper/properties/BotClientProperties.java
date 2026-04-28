@@ -25,11 +25,6 @@ public class BotClientProperties {
     @URL
     private String baseUrl;
 
-    public enum Transport {
-        HTTP,
-        GRPC
-    }
-
     private Transport transport = Transport.HTTP;
     private String grpcHost = "localhost";
     private int grpcPort = 9090;

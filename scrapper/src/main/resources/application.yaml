@@ -9,8 +9,18 @@ spring:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: scrapper
+  datasource:
+    url: ${SCRAPPER_DB_URL:jdbc:postgresql://localhost:55432/link_tracker}
+    username: ${SCRAPPER_DB_USERNAME:postgres}
+    password: ${SCRAPPER_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: file:./migrations/master.xml
+
 
 app:
+  access-type: SQL
   scheduler:
     enabled: true
     interval: 10s
