@@ -1,13 +1,12 @@
 package backend.academy.linktracker.scrapper.infrastructure.repository.sql;
 
+import static backend.academy.linktracker.scrapper.util.SqlArrayUtils.toLongList;
+
 import backend.academy.linktracker.scrapper.domain.model.MonitoredLink;
 import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
 import java.net.URI;
-import java.sql.Array;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -127,24 +126,5 @@ public class SqlLinkRepository implements LinkRepository {
             """,
                 new MapSqlParameterSource().addValue("afterLinkId", afterLinkId).addValue("limit", limit),
                 MONITORED_LINK_ROW_MAPPER);
-    }
-
-    private static List<Long> toLongList(Array array) throws SQLException {
-        if (array == null) {
-            return List.of();
-        }
-
-        Object raw = array.getArray();
-        if (raw instanceof Long[] values) {
-            return List.of(values);
-        }
-        if (raw instanceof Integer[] values) {
-            return Arrays.stream(values).map(Integer::longValue).toList();
-        }
-        if (raw instanceof Object[] values) {
-            return Arrays.stream(values).map(val -> ((Number) val).longValue()).toList();
-        }
-
-        return List.of();
     }
 }

@@ -10,6 +10,12 @@
     <Match>
         <Class name="~backend\.academy\.linktracker\.grpc\..*"/>
     </Match>
+
+    <!-- Avro generated classes -->
+    <Match>
+        <Class name="~com\.example\.notification\..*"/>
+        <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
     <Match>
         <Or>
             <Bug pattern="INFORMATION_EXPOSURE_THROUGH_AN_ERROR_MESSAGE"/>

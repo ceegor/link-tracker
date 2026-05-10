@@ -25,7 +25,10 @@ import org.springframework.test.web.servlet.MockMvc;
         properties = {
             "app.telegram.commands-menu-enabled=false",
             "app.telegram.polling-enabled=false",
-            "app.notifications.kafka.consumer-enabled=false"
+            "app.notifications.kafka.consumer-enabled=false",
+            "spring.autoconfigure.exclude="
+                    + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                    + "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
         })
 @AutoConfigureMockMvc
 public class BotNotificationsControllerTest {

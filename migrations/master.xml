@@ -14,5 +14,12 @@
             splitStatements="true"
             stripComments="false"/>
     </changeSet>
+    <changeSet id="01-notification-outbox" author="e.leguenko">
+        <sqlFile
+            path="sql/01-notification-outbox.sql"
+            relativeToChangelogFile="true"
+            splitStatements="true"
+            stripComments="false"/>
+    </changeSet>
 
 </databaseChangeLog>

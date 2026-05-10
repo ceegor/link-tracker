@@ -2,6 +2,14 @@ server:
   port: 8080
 
 spring:
+  datasource:
+    url: ${BOT_DB_URL:jdbc:postgresql://localhost:55432/link_tracker}
+    username: ${BOT_DB_USERNAME:postgres}
+    password: ${BOT_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/bot-master.xml
   grpc:
     server:
       port: 9090
@@ -14,12 +22,18 @@ spring:
     consumer:
       group-id: link-tracker-bot
       auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        spring.json.use.type.headers: false
-        spring.json.value.default.type: backend.academy.linktracker.bot.api.dto.BotNotification
-        spring.json.trusted.packages: backend.academy.linktracker.bot.api.dto
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+        specific.avro.reader: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      properties:
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
 
 app:
   scrapper:
@@ -39,4 +53,7 @@ app:
   notifications:
     kafka:
       topic: ${LINK_UPDATES_TOPIC:link-updates}
+      dlq-topic: ${LINK_UPDATES_DLQ_TOPIC:link-updates-dlq}
       consumer-enabled: true
+      retry-attempts: 3
+      retry-backoff: 1s
