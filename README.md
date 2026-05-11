@@ -223,3 +223,109 @@ docker compose down
 docker compose down -v
 ```
 
+## Valkey и кэширование
+
+Scrapper использует Valkey для кэширования ответа `GET /links`.
+
+Ключ кэша строится по значению заголовка `Tg-Chat-Id`, например:
+
+```text
+links::1
+```
+
+Значение хранится как JSON тела ответа `GET /links`.
+Кэш инвалидируется при добавлении, удалении и изменении тегов отслеживаемых ссылок.
+
+### Запуск инфраструктуры с Valkey
+
+Поднять PostgreSQL, Kafka и Valkey Cluster:
+
+```shell
+docker compose up -d postgres kafka-1 kafka-2 kafka-3 schema-registry kafka-init valkey-node-1 valkey-node-2 valkey-node-3 valkey-cluster-init
+```
+
+Проверить состояние Valkey Cluster:
+
+```shell
+docker logs link-tracker-valkey-init
+docker run --rm valkey/valkey:8.0-alpine valkey-cli -h host.docker.internal -c -p 7001 cluster info
+```
+
+В выводе должно быть:
+
+```text
+cluster_state:ok
+```
+
+### Настройки кэша
+
+Кэширование `GET /links` настраивается переменными окружения:
+
+```properties
+LINKS_CACHE_ENABLED=true
+LINKS_CACHE_TTL=5m
+VALKEY_CLUSTER_NODES=localhost:7001,localhost:7002,localhost:7003
+VALKEY_CLUSTER_MAX_REDIRECTS=3
+VALKEY_CONNECT_TIMEOUT=3s
+VALKEY_TIMEOUT=3s
+```
+
+Для запуска Scrapper с обычным транспортом `KAFKA` и включенным scheduler достаточно не переопределять
+`APP_BOT_TRANSPORT` и `APP_SCHEDULER_ENABLED`:
+
+```shell
+java -jar scrapper\target\scrapper-0.0.1.jar
+```
+
+Для ручной проверки кэша scheduler можно временно отключить:
+
+```shell
+set "APP_SCHEDULER_ENABLED=false"
+set "APP_BOT_TRANSPORT=HTTP"
+java -jar scrapper\target\scrapper-0.0.1.jar
+```
+
+### Ручная проверка кэша
+
+```shell
+curl.exe -X POST "http://localhost:8081/tg-chat/1"
+curl.exe -X POST "http://localhost:8081/links" -H "Content-Type: application/json" -H "Tg-Chat-Id: 1" -d "{""link"":""https://github.com/spring-projects/spring-framework"",""tags"":[""work""],""filters"":[]}"
+curl.exe "http://localhost:8081/links" -H "Tg-Chat-Id: 1"
+docker run --rm valkey/valkey:8.0-alpine valkey-cli -h host.docker.internal -c -p 7001 get "links::1"
+docker run --rm valkey/valkey:8.0-alpine valkey-cli -h host.docker.internal -c -p 7001 ttl "links::1"
+```
+
+После удаления ссылки ключ должен исчезнуть из Valkey:
+
+```shell
+curl.exe -X DELETE "http://localhost:8081/links" -H "Content-Type: application/json" -H "Tg-Chat-Id: 1" -d "{""link"":""https://github.com/spring-projects/spring-framework""}"
+docker run --rm valkey/valkey:8.0-alpine valkey-cli -h host.docker.internal -c -p 7001 get "links::1"
+```
+
+## Нагрузочное тестирование
+
+Для нагрузочного тестирования используется k6.
+
+Seed для 100000 ссылок:
+
+```shell
+docker cp load-tests\sql\seed-100k-links.sql link-tracker-postgres:/tmp/seed-100k-links.sql
+docker exec -i link-tracker-postgres psql -U postgres -d link_tracker -f /tmp/seed-100k-links.sql
+```
+
+Проверка количества данных:
+
+```shell
+docker exec -i link-tracker-postgres psql -U postgres -d link_tracker -c "select count(*) from links;"
+docker exec -i link-tracker-postgres psql -U postgres -d link_tracker -c "select count(*) from subscriptions;"
+```
+
+Запуск k6:
+
+```shell
+docker run --rm -i grafana/k6:0.54.0 run --summary-trend-stats "avg,min,med,p(50),p(90),p(95),p(99),max" -e BASE_URL=http://host.docker.internal:8081 -e VUS=16 -e DURATION=5m -e USERS=1000 - < load-tests\k6\links-cache.js
+```
+
+Отчет о результатах нагрузочного тестирования находится в файле
+[`load-tests/REPORT_RU.md`](load-tests/REPORT_RU.md).
+

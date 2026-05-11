@@ -26,6 +26,15 @@ spring:
       properties:
         enable.idempotence: true
         schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+  cache:
+    type: redis
+  data:
+    redis:
+      connect-timeout: ${VALKEY_CONNECT_TIMEOUT:3s}
+      timeout: ${VALKEY_TIMEOUT:3s}
+      cluster:
+        nodes: ${VALKEY_CLUSTER_NODES:localhost:7001,localhost:7002,localhost:7003}
+        max-redirects: ${VALKEY_CLUSTER_MAX_REDIRECTS:3}
 
 
 app:
@@ -59,3 +68,7 @@ app:
     api-base-url: ${GITHUB_API_BASE_URL:https://api.github.com}
     connect-timeout: 3s
     read-timeout: 5s
+  cache:
+    links:
+      ttl: ${LINKS_CACHE_TTL:5m}
+      enabled: ${LINKS_CACHE_ENABLED:true}

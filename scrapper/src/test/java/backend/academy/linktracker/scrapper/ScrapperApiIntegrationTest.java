@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +39,9 @@ public class ScrapperApiIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
@@ -51,6 +56,7 @@ public class ScrapperApiIntegrationTest {
                            chats
             restart identity cascade
             """);
+        redisTemplate.getConnectionFactory().getConnection().serverCommands().flushAll();
     }
 
     @Test
@@ -321,5 +327,37 @@ public class ScrapperApiIntegrationTest {
         mockMvc.perform(get("/tags").header("Tg-Chat-Id", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(0));
+    }
+
+    @Test
+    void getLinks_cachesResponseAndEvictsItAfterRemove() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/links")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/spring-projects/spring-framework",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1));
+
+        String cacheValue = redisTemplate.opsForValue().get("links::1");
+        assertThat(cacheValue)
+                .contains("\"url\":\"https://github.com/spring-projects/spring-framework\"")
+                .contains("\"size\":1");
+
+        mockMvc.perform(delete("/links")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("link", "https://github.com/spring-projects/spring-framework"))))
+                .andExpect(status().isOk());
+
+        assertThat(redisTemplate.hasKey("links::1")).isFalse();
     }
 }

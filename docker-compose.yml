@@ -150,9 +150,134 @@ services:
           --replication-factor 3 \
           --config min.insync.replicas=2
 
+  valkey-node-1:
+    image: valkey/valkey:8.0-alpine
+    container_name: link-tracker-valkey-1
+    ports:
+      - "7001:7001"
+    command:
+      - valkey-server
+      - --port
+      - "7001"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --dir
+      - /data
+      - --cluster-announce-hostname
+      - host.docker.internal
+      - --cluster-preferred-endpoint-type
+      - hostname
+      - --cluster-announce-port
+      - "7001"
+    volumes:
+      - valkey_1_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-p", "7001", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  valkey-node-2:
+    image: valkey/valkey:8.0-alpine
+    container_name: link-tracker-valkey-2
+    ports:
+      - "7002:7002"
+    command:
+      - valkey-server
+      - --port
+      - "7002"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --dir
+      - /data
+      - --cluster-announce-hostname
+      - host.docker.internal
+      - --cluster-preferred-endpoint-type
+      - hostname
+      - --cluster-announce-port
+      - "7002"
+    volumes:
+      - valkey_2_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-p", "7002", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  valkey-node-3:
+    image: valkey/valkey:8.0-alpine
+    container_name: link-tracker-valkey-3
+    ports:
+      - "7003:7003"
+    command:
+      - valkey-server
+      - --port
+      - "7003"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --dir
+      - /data
+      - --cluster-announce-hostname
+      - host.docker.internal
+      - --cluster-preferred-endpoint-type
+      - hostname
+      - --cluster-announce-port
+      - "7003"
+    volumes:
+      - valkey_3_data:/data
+    healthcheck:
+      test: [ "CMD", "valkey-cli", "-p", "7003", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  valkey-cluster-init:
+    image: valkey/valkey:8.0-alpine
+    container_name: link-tracker-valkey-init
+    depends_on:
+      valkey-node-1:
+        condition: service_healthy
+      valkey-node-2:
+        condition: service_healthy
+      valkey-node-3:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        if valkey-cli -h valkey-node-1 -p 7001 cluster info | grep -q "cluster_state:ok"; then
+          echo "Valkey cluster already initialized"
+          exit 0
+        fi
+
+        printf 'yes\n' | valkey-cli --cluster create valkey-node-1:7001 valkey-node-2:7002 valkey-node-3:7003 --cluster-replicas 0
+
+
+
 
 volumes:
   postgres_data:
   kafka_1_data:
   kafka_2_data:
   kafka_3_data:
+  valkey_1_data:
+  valkey_2_data:
+  valkey_3_data:
