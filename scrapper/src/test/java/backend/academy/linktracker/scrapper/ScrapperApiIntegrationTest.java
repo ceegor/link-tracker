@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +29,8 @@ import wiremock.com.fasterxml.jackson.databind.ObjectMapper;
         properties = {
             "app.scheduler.enabled=false",
             "app.access-type=SQL",
-            "spring.liquibase.change-log=file:../migrations/master.xml"
+            "spring.liquibase.change-log=file:../migrations/master.xml",
+            "app.cache.links.ttl=1s"
         })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -359,5 +362,36 @@ public class ScrapperApiIntegrationTest {
                 .andExpect(status().isOk());
 
         assertThat(redisTemplate.hasKey("links::1")).isFalse();
+    }
+
+    @Test
+    void getLinks_evictsCachedResponseAfterTtl() throws Exception {
+        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+
+        mockMvc.perform(post("/links")
+                        .header("Tg-Chat-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "link", "https://github.com/spring-projects/spring-framework",
+                                "tags", List.of("work"),
+                                "filters", List.of()))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1));
+
+        assertThat(redisTemplate.hasKey("links::1")).isTrue();
+
+        await().atMost(Duration.ofSeconds(3))
+                .pollInterval(Duration.ofMillis(100))
+                .untilAsserted(
+                        () -> assertThat(redisTemplate.hasKey("links::1")).isFalse());
+
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1));
+
+        assertThat(redisTemplate.hasKey("links::1")).isTrue();
     }
 }

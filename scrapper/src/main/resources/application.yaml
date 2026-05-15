@@ -72,3 +72,6 @@ app:
     links:
       ttl: ${LINKS_CACHE_TTL:5m}
       enabled: ${LINKS_CACHE_ENABLED:true}
+      client-side:
+        enabled: ${LINKS_CLIENT_SIDE_CACHE_ENABLED:true}
+        max-entries: ${LINKS_CLIENT_SIDE_CACHE_MAX_ENTRIES:10000}

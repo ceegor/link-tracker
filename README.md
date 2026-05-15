@@ -226,6 +226,18 @@ docker compose down -v
 ## Valkey и кэширование
 
 Scrapper использует Valkey для кэширования ответа `GET /links`.
+Для `GET /links` используется двухуровневое кэширование:
+
+1. локальный client-side cache в памяти Scrapper.
+2. server-side cache в Valkey.
+
+При первом обращении Scrapper читает данные из БД и сохраняет JSON-ответ в Valkey и локальный JVM-кэш.
+При повторном обращении того же `Tg-Chat-Id` ответ сначала берётся из локального client-side cache.
+Если локальная запись отсутствует, Scrapper обращается к Valkey, а затем при промахе - к БД.
+
+Для согласованности локального кэша используется Valkey `CLIENT TRACKING` в режиме `BCAST`
+с префиксом ключей `links::`. При изменении ключа в Valkey Scrapper получает invalidation push-событие
+и удаляет соответствующую запись из локального client-side cache.
 
 Ключ кэша строится по значению заголовка `Tg-Chat-Id`, например:
 
@@ -264,6 +276,8 @@ cluster_state:ok
 ```properties
 LINKS_CACHE_ENABLED=true
 LINKS_CACHE_TTL=5m
+LINKS_CLIENT_SIDE_CACHE_ENABLED=true
+LINKS_CLIENT_SIDE_CACHE_MAX_ENTRIES=10000
 VALKEY_CLUSTER_NODES=localhost:7001,localhost:7002,localhost:7003
 VALKEY_CLUSTER_MAX_REDIRECTS=3
 VALKEY_CONNECT_TIMEOUT=3s
@@ -302,6 +316,12 @@ curl.exe -X DELETE "http://localhost:8081/links" -H "Content-Type: application/j
 docker run --rm valkey/valkey:8.0-alpine valkey-cli -h host.docker.internal -c -p 7001 get "links::1"
 ```
 
+Локальный client-side cache можно отключить отдельно, оставив кэширование Valkey:
+
+```shell
+set "LINKS_CLIENT_SIDE_CACHE_ENABLED=false"
+```
+
 ## Нагрузочное тестирование
 
 Для нагрузочного тестирования используется k6.
@@ -327,5 +347,5 @@ docker run --rm -i grafana/k6:0.54.0 run --summary-trend-stats "avg,min,med,p(50
 ```
 
 Отчет о результатах нагрузочного тестирования находится в файле
-[`load-tests/REPORT_RU.md`](load-tests/REPORT_RU.md).
+[`load-tests/REPORT.md`](load-tests/REPORT.md).
 

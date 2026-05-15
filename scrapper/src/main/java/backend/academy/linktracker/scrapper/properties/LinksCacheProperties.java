@@ -21,4 +21,14 @@ public class LinksCacheProperties {
     private Duration ttl = Duration.ofMinutes(5);
 
     private boolean enabled = true;
+
+    private ClientSide clientSide = new ClientSide();
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class ClientSide {
+        private boolean enabled = true;
+        private int maxEntries = 10_000;
+    }
 }
