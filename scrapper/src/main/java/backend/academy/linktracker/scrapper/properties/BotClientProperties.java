@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.properties;
 
+import backend.academy.linktracker.scrapper.properties.enums.Transport;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import java.time.Duration;
@@ -32,4 +33,6 @@ public class BotClientProperties {
 
     @NotBlank
     private String kafkaTopic = "link-updates";
+
+    private boolean fallbackHttpEnabled = true;
 }

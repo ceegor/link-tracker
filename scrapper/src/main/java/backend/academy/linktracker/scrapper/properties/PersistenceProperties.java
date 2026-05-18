@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.properties;
 
+import backend.academy.linktracker.scrapper.properties.enums.AccessType;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

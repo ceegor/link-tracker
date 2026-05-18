@@ -52,6 +52,7 @@ app:
     grpc-host: localhost
     grpc-port: 9090
     kafka-topic: ${LINK_UPDATES_TOPIC:link-updates}
+    fallback-http-enabled: ${BOT_FALLBACK_HTTP_ENABLED:true}
   outbox:
     enabled: true
     interval: 5s
@@ -75,3 +76,27 @@ app:
       client-side:
         enabled: ${LINKS_CLIENT_SIDE_CACHE_ENABLED:true}
         max-entries: ${LINKS_CLIENT_SIDE_CACHE_MAX_ENTRIES:10000}
+  resilience:
+    http:
+      retry:
+        max-attempts: ${HTTP_RETRY_MAX_ATTEMPTS:3}
+        wait-duration: ${HTTP_RETRY_WAIT_DURATION:200ms}
+        retriable-statuses:
+          - ${HTTP_RETRY_STATUS_1:500}
+          - ${HTTP_RETRY_STATUS_2:502}
+          - ${HTTP_RETRY_STATUS_3:503}
+          - ${HTTP_RETRY_STATUS_4:504}
+        backoff-strategy: ${HTTP_RETRY_BACKOFF_STRATEGY:CONSTANT}
+        exponential-multiplier: ${HTTP_RETRY_EXPONENTIAL_MULTIPLIER:2.0}
+        max-wait-duration: ${HTTP_RETRY_MAX_WAIT_DURATION:5s}
+      circuit-breaker:
+        sliding-window-size: ${HTTP_CB_SLIDING_WINDOW_SIZE:10}
+        minimum-number-of-calls: ${HTTP_CB_MIN_CALLS:5}
+        failure-rate-threshold: ${HTTP_CB_FAILURE_RATE_THRESHOLD:100}
+        permitted-calls-in-half-open-state: ${HTTP_CB_HALF_OPEN_CALLS:5}
+        wait-duration-in-open-state: ${HTTP_CB_OPEN_WAIT:1s}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    limit-for-period: ${RATE_LIMIT_FOR_PERIOD:100}
+    limit-refresh-period: ${RATE_LIMIT_REFRESH_PERIOD:1m}
+    timeout-duration: ${RATE_LIMIT_TIMEOUT:0ms}

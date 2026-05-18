@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.checker.github;
 import backend.academy.linktracker.scrapper.checker.DetectedLinkUpdate;
 import backend.academy.linktracker.scrapper.checker.LinkCheckResult;
 import backend.academy.linktracker.scrapper.checker.LinkChecker;
+import backend.academy.linktracker.scrapper.configuration.resilience.ExternalHttpExecutor;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Arrays;
@@ -10,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -17,9 +19,16 @@ import org.springframework.web.client.RestClient;
 public class GithubLinkChecker implements LinkChecker {
 
     private final RestClient client;
+    private final ExternalHttpExecutor httpExecutor;
 
     public GithubLinkChecker(RestClient githubRestClient) {
+        this(githubRestClient, ExternalHttpExecutor.noop());
+    }
+
+    @Autowired
+    public GithubLinkChecker(RestClient githubRestClient, ExternalHttpExecutor httpExecutor) {
         this.client = githubRestClient;
+        this.httpExecutor = httpExecutor;
     }
 
     @Override
@@ -29,6 +38,10 @@ public class GithubLinkChecker implements LinkChecker {
 
     @Override
     public LinkCheckResult check(URI url, @Nullable Instant lastSeenAt) {
+        return httpExecutor.execute("github", () -> doCheck(url, lastSeenAt));
+    }
+
+    private LinkCheckResult doCheck(URI url, @Nullable Instant lastSeenAt) {
         List<String> seg = pathSegments(url);
         String owner = seg.get(0);
         String repo = seg.get(1);
