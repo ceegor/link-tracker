@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.bot.outbox;
 
 import static org.mockito.Mockito.*;
 
+import backend.academy.linktracker.scrapper.bot.HttpNotificationPublisher;
 import backend.academy.linktracker.scrapper.bot.KafkaNotificationSender;
 import backend.academy.linktracker.scrapper.bot.dto.BotNotification;
 import backend.academy.linktracker.scrapper.bot.dto.NotificationType;
@@ -9,6 +10,7 @@ import backend.academy.linktracker.scrapper.properties.OutboxProperties;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +33,7 @@ class NotificationOutboxRelayTest {
         repository = mock(NotificationOutboxRepository.class);
         sender = mock(KafkaNotificationSender.class);
 
-        relay = new NotificationOutboxRelay(properties, repository, sender);
+        relay = new NotificationOutboxRelay(properties, repository, sender, Optional.empty());
     }
 
     @Test
@@ -79,6 +81,28 @@ class NotificationOutboxRelayTest {
         verify(sender).publish(eventId, notification);
         verify(repository).markFailed(eq(eventId), contains("Kafka unavailable"), eq(3));
         verify(repository, never()).markSent(any());
+    }
+
+    @Test
+    void publishBatch_whenKafkaFails_usesHttpFallbackAndMarksEntrySent() {
+        UUID eventId = UUID.randomUUID();
+        BotNotification notification =
+                new BotNotification(NotificationType.LINK_UPDATE, "Fallback update", List.of(100L));
+
+        NotificationOutboxEntry entry = entry(eventId, notification, 1);
+        HttpNotificationPublisher fallbackSender = mock(HttpNotificationPublisher.class);
+        NotificationOutboxRelay relayWithFallback =
+                new NotificationOutboxRelay(properties, repository, sender, Optional.of(fallbackSender));
+
+        when(repository.lockBatch(10, 3)).thenReturn(List.of(entry));
+        doThrow(new RuntimeException("Kafka unavailable")).when(sender).publish(eventId, notification);
+
+        relayWithFallback.publishBatch();
+
+        verify(sender).publish(eventId, notification);
+        verify(fallbackSender).publish(notification);
+        verify(repository).markSent(eventId);
+        verify(repository, never()).markFailed(any(), any(), anyInt());
     }
 
     private static NotificationOutboxEntry entry(UUID eventId, BotNotification notification, int attempts) {

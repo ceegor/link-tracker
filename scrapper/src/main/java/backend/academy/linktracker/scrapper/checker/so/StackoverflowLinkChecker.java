@@ -3,11 +3,13 @@ package backend.academy.linktracker.scrapper.checker.so;
 import backend.academy.linktracker.scrapper.checker.DetectedLinkUpdate;
 import backend.academy.linktracker.scrapper.checker.LinkCheckResult;
 import backend.academy.linktracker.scrapper.checker.LinkChecker;
+import backend.academy.linktracker.scrapper.configuration.resilience.ExternalHttpExecutor;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -16,11 +18,21 @@ public class StackoverflowLinkChecker implements LinkChecker {
 
     private final RestClient client;
     private final StackoverflowClientConfiguration.StackoverflowAuth auth;
+    private final ExternalHttpExecutor httpExecutor;
 
     public StackoverflowLinkChecker(
             RestClient stackoverflowRestClient, StackoverflowClientConfiguration.StackoverflowAuth auth) {
+        this(stackoverflowRestClient, auth, ExternalHttpExecutor.noop());
+    }
+
+    @Autowired
+    public StackoverflowLinkChecker(
+            RestClient stackoverflowRestClient,
+            StackoverflowClientConfiguration.StackoverflowAuth auth,
+            ExternalHttpExecutor httpExecutor) {
         this.client = stackoverflowRestClient;
         this.auth = auth;
+        this.httpExecutor = httpExecutor;
     }
 
     @Override
@@ -33,6 +45,10 @@ public class StackoverflowLinkChecker implements LinkChecker {
 
     @Override
     public LinkCheckResult check(URI url, @Nullable Instant lastSeenAt) {
+        return httpExecutor.execute("stackoverflow", () -> doCheck(url, lastSeenAt));
+    }
+
+    private LinkCheckResult doCheck(URI url, @Nullable Instant lastSeenAt) {
         List<String> seg = pathSegments(url);
         String questionId = seg.get(1);
 
