@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import backend.academy.linktracker.scrapper.domain.service.LinksResponseCache;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -46,6 +47,9 @@ public class ScrapperApiOrmIntegrationTest {
     @Autowired
     private StringRedisTemplate redisTemplate;
 
+    @Autowired
+    private LinksResponseCache linksResponseCache;
+
     private ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
@@ -60,7 +64,7 @@ public class ScrapperApiOrmIntegrationTest {
                            chats
             restart identity cascade
             """);
-        redisTemplate.getConnectionFactory().getConnection().serverCommands().flushAll();
+        clearLinksCache();
     }
 
     @Test
@@ -489,5 +493,13 @@ public class ScrapperApiOrmIntegrationTest {
                 .andExpect(jsonPath("$.size").value(1));
 
         assertThat(redisTemplate.hasKey("links::1")).isTrue();
+    }
+
+    private void clearLinksCache() {
+        linksResponseCache.evictALlLocal();
+        redisTemplate.delete(List.of(
+            LinksResponseCache.KEY_PREFIX + "1",
+            LinksResponseCache.KEY_PREFIX + "2",
+            LinksResponseCache.KEY_PREFIX + "999"));
     }
 }
