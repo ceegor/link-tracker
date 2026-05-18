@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.scrapper.domain.service.LinksResponseCache;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import backend.academy.linktracker.scrapper.domain.service.LinksResponseCache;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -498,8 +498,8 @@ public class ScrapperApiOrmIntegrationTest {
     private void clearLinksCache() {
         linksResponseCache.evictALlLocal();
         redisTemplate.delete(List.of(
-            LinksResponseCache.KEY_PREFIX + "1",
-            LinksResponseCache.KEY_PREFIX + "2",
-            LinksResponseCache.KEY_PREFIX + "999"));
+                LinksResponseCache.KEY_PREFIX + "1",
+                LinksResponseCache.KEY_PREFIX + "2",
+                LinksResponseCache.KEY_PREFIX + "999"));
     }
 }
