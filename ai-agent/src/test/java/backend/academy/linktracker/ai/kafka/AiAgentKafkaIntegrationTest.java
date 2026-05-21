@@ -16,6 +16,10 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,10 +31,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.annotation.DirtiesContext;
-import org.apache.kafka.common.serialization.ByteArraySerializer;
-import org.apache.kafka.clients.producer.KafkaProducer;
-import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.clients.producer.ProducerRecord;
 
 @Tag("containers")
 @DirtiesContext
@@ -134,15 +134,15 @@ public class AiAgentKafkaIntegrationTest {
     @Test
     void aiAgent_whenMessageHasInvalidFormat_doesNotCrash() throws Exception {
         try (KafkaProducer<String, byte[]> producer = invalidMessageProducer();
-             KafkaConsumer<String, BotNotificationEvent> consumer = outputConsumer()) {
+                KafkaConsumer<String, BotNotificationEvent> consumer = outputConsumer()) {
             consumer.subscribe(List.of("link.processed-updates"));
             waitForAssignment(consumer);
 
             producer.send(new ProducerRecord<>(
-                    "link.raw-updates",
-                    UUID.randomUUID().toString(),
-                    "not-an-avro-message".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
-                .get();
+                            "link.raw-updates",
+                            UUID.randomUUID().toString(),
+                            "not-an-avro-message".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .get();
 
             await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(4)).untilAsserted(() -> {
                 var records = consumer.poll(Duration.ofMillis(500));
@@ -169,7 +169,9 @@ public class AiAgentKafkaIntegrationTest {
     private KafkaProducer<String, byte[]> invalidMessageProducer() {
         Properties properties = new Properties();
         properties.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaContainer.getBootstrapServers());
-        properties.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, org.apache.kafka.common.serialization.StringSerializer.class);
+        properties.put(
+                ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,
+                org.apache.kafka.common.serialization.StringSerializer.class);
         properties.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
 
         return new KafkaProducer<>(properties);
