@@ -5,6 +5,7 @@ create table if not exists notification_outbox (
     id uuid primary key,
     notification_type text not null,
     text text not null,
+    author text null,
     tg_chat_ids bigint[] not null,
     status text not null default 'NEW',
     attempts integer not null default 0,

@@ -21,7 +21,7 @@ import org.springframework.validation.annotation.Validated;
 public class KafkaNotificationProperties {
 
     @NotBlank
-    private String topic = "link-updates";
+    private String topic = "link.processed-updates";
 
     @NotBlank
     private String dlqTopic = "link-updates-dlq";

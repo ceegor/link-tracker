@@ -32,7 +32,7 @@ public class BotClientProperties {
     private int grpcPort = 9090;
 
     @NotBlank
-    private String kafkaTopic = "link-updates";
+    private String kafkaTopic = "link.raw-updates";
 
     private boolean fallbackHttpEnabled = true;
 }

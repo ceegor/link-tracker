@@ -20,6 +20,7 @@ public class SqlNotificationOutboxRepository implements NotificationOutboxReposi
             new BotNotification(
                     NotificationType.valueOf(rs.getString("notification_type")),
                     rs.getString("text"),
+                    rs.getString("author"),
                     toLongList(rs.getArray("tg_chat_ids"))),
             NotificationOutboxStatus.valueOf(rs.getString("status")),
             rs.getInt("attempts"),
@@ -39,13 +40,14 @@ public class SqlNotificationOutboxRepository implements NotificationOutboxReposi
 
         jdbcTemplate.update(
                 """
-            insert into notification_outbox(id, notification_type, text, tg_chat_ids)
-            values (:id, :type, :text, :tgChatIds)
+            insert into notification_outbox(id, notification_type, text, author, tg_chat_ids)
+            values (:id, :type, :text, :author, :tgChatIds)
             """,
                 new MapSqlParameterSource()
                         .addValue("id", id)
                         .addValue("type", notification.type().name())
                         .addValue("text", notification.text())
+                        .addValue("author", notification.author())
                         .addValue("tgChatIds", notification.tgChatIds().toArray(Long[]::new)));
 
         return id;
@@ -69,7 +71,7 @@ public class SqlNotificationOutboxRepository implements NotificationOutboxReposi
                 limit :batchSize
                 for update skip locked
             )
-            returning id, notification_type, text, tg_chat_ids, status, attempts, last_error, created_at, updated_at
+            returning id, notification_type, text, author, tg_chat_ids, status, attempts, last_error, created_at, updated_at
             """,
                 new MapSqlParameterSource().addValue("batchSize", batchSize).addValue("maxAttempts", maxAttempts),
                 ROW_MAPPER);

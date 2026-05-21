@@ -51,7 +51,7 @@ app:
     transport: KAFKA
     grpc-host: localhost
     grpc-port: 9090
-    kafka-topic: ${LINK_UPDATES_TOPIC:link-updates}
+    kafka-topic: ${LINK_RAW_UPDATES_TOPIC:link.raw-updates}
     fallback-http-enabled: ${BOT_FALLBACK_HTTP_ENABLED:true}
   outbox:
     enabled: true

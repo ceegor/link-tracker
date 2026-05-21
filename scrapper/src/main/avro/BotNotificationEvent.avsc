@@ -16,6 +16,11 @@
             "type": "string"
         },
         {
+            "name": "author",
+            "type": ["null", "string"],
+            "default": null
+        },
+        {
             "name": "tgChatIds",
             "type": {
                 "type": "array",

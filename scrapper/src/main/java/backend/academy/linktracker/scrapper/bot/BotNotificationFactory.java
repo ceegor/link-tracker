@@ -28,7 +28,7 @@ public class BotNotificationFactory {
                         update.createdAt(),
                         PreviewUtils.normalizePreview(update.preview()));
 
-        return new BotNotification(NotificationType.LINK_UPDATE, text, link.chatIds());
+        return new BotNotification(NotificationType.LINK_UPDATE, text, update.author(), link.chatIds());
     }
 
     public BotNotification processingFailureReport(long chatId, List<LinkProcessingFailure> failures) {

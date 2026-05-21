@@ -52,7 +52,7 @@ app:
     commands-menu-enabled: true
   notifications:
     kafka:
-      topic: ${LINK_UPDATES_TOPIC:link-updates}
+      topic: ${LINK_PROCESSED_UPDATES_TOPIC:link.processed-updates}
       dlq-topic: ${LINK_UPDATES_DLQ_TOPIC:link-updates-dlq}
       consumer-enabled: true
       retry-attempts: 3

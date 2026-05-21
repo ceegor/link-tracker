@@ -2,5 +2,46 @@ server:
   port: 8082
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: ai-agent
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:29092,localhost:39092}
+    consumer:
+      group-id: link-tracker-ai-agent
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+        specific.avro.reader: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+
+app:
+  ai-agent:
+    kafka:
+      input-topic: ${LINK_RAW_UPDATES_TOPIC:link.raw-updates}
+      output-topic: ${LINK_PROCESSED_UPDATES_TOPIC:link.processed-updates}
+    filtering:
+      stop-words:
+        - spam
+        - ads
+        - promo
+      excluded-authors:
+        - bot-user
+      min-length: 20
+    summarization:
+      threshold: 500
+      openai:
+        api-key: ${OPENAI_API_KEY:}
+        model: ${OPENAI_MODEL:gpt-4o-mini}
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com}

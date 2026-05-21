@@ -38,7 +38,7 @@ class SqlNotificationOutboxRepositoryIntegrationTest {
     @Test
     void saveAndLockBatch_returnsStoredNotificationAndMarksProcessing() {
         BotNotification notification =
-                new BotNotification(NotificationType.LINK_UPDATE, "Outbox update", List.of(100L, 200L));
+                new BotNotification(NotificationType.LINK_UPDATE, "Outbox update", "alice", List.of(100L, 200L));
 
         UUID id = repository.save(notification);
 
@@ -50,6 +50,7 @@ class SqlNotificationOutboxRepositoryIntegrationTest {
         assertThat(entry.id()).isEqualTo(id);
         assertThat(entry.notification().type()).isEqualTo(NotificationType.LINK_UPDATE);
         assertThat(entry.notification().text()).isEqualTo("Outbox update");
+        assertThat(entry.notification().author()).isEqualTo("alice");
         assertThat(entry.notification().tgChatIds()).containsExactly(100L, 200L);
         assertThat(entry.status()).isEqualTo(NotificationOutboxStatus.PROCESSING);
         assertThat(entry.attemtps()).isEqualTo(1);

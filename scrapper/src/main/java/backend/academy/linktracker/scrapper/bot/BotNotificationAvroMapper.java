@@ -12,6 +12,7 @@ public class BotNotificationAvroMapper {
         return BotNotificationEvent.newBuilder()
                 .setType(NotificationEventType.valueOf(notification.type().name()))
                 .setText(notification.text())
+                .setAuthor(notification.author())
                 .setTgChatIds(notification.tgChatIds())
                 .build();
     }

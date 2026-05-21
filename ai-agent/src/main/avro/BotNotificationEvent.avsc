@@ -1,0 +1,31 @@
+{
+    "type": "record",
+    "name": "BotNotificationEvent",
+    "namespace": "com.example.notification",
+    "fields": [
+        {
+            "name": "type",
+            "type": {
+                "type": "enum",
+                "name": "NotificationEventType",
+                "symbols": ["LINK_UPDATE", "PROCESSING_FAILURE_REPORT"]
+            }
+        },
+        {
+            "name": "text",
+            "type": "string"
+        },
+        {
+            "name": "author",
+            "type": ["null", "string"],
+            "default": null
+        },
+        {
+            "name": "tgChatIds",
+            "type": {
+                "type": "array",
+                "items": "long"
+            }
+        }
+    ]
+}
