@@ -4,9 +4,12 @@ import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsEx
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
 
 @Slf4j
 @Service
@@ -33,6 +36,7 @@ public class ChatService {
         }
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public void deleteChat(long chatId) {
         log.atInfo().addKeyValue("chatId", chatId).log("Delete chat");
