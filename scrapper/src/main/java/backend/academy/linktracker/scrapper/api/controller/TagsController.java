@@ -4,7 +4,7 @@ import backend.academy.linktracker.scrapper.api.dto.CreateTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.ListTagsResponse;
 import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.TagResponse;
-import backend.academy.linktracker.scrapper.domain.service.CachedTagService;
+import backend.academy.linktracker.scrapper.domain.service.TagService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,9 +23,9 @@ public class TagsController {
 
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
-    private final CachedTagService tagService;
+    private final TagService tagService;
 
-    public TagsController(CachedTagService tagService) {
+    public TagsController(TagService tagService) {
         this.tagService = tagService;
     }
 
