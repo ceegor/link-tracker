@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.service;
 
+import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
+
 import backend.academy.linktracker.scrapper.domain.exception.ChatAlreadyExistsException;
 import backend.academy.linktracker.scrapper.domain.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
@@ -8,8 +10,6 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
 
 @Slf4j
 @Service
