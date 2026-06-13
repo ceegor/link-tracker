@@ -57,3 +57,17 @@ app:
       consumer-enabled: true
       retry-attempts: 3
       retry-backoff: 1s
+
+management:
+  server:
+    port: 8011
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health,info,prometheus
+      path-mapping:
+        prometheus: metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}

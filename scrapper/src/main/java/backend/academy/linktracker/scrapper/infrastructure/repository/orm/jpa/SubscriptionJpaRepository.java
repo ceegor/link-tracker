@@ -82,4 +82,11 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionEnt
         where s.link.id in :linkIds
     """)
     List<SubscriptionEntity> findAllDetailedByLinkIdIn(List<Long> linkIds);
+
+    @Query("""
+    select count(distinct s.link.id)
+    from SubscriptionEntity s
+    where lower(s.link.url) like lower(concat('%', :host, '%'))
+    """)
+    long countDistinctLinksByHost(String host);
 }

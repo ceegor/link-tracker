@@ -100,3 +100,15 @@ app:
     limit-for-period: ${RATE_LIMIT_FOR_PERIOD:100}
     limit-refresh-period: ${RATE_LIMIT_REFRESH_PERIOD:1m}
     timeout-duration: ${RATE_LIMIT_TIMEOUT:0ms}
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health,info,prometheus
+      path-mapping:
+        prometheus: metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}

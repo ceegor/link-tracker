@@ -3,20 +3,19 @@ package backend.academy.linktracker.bot.telegram;
 import backend.academy.linktracker.bot.message.IncomingMessageHandler;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TelegramUpdateProcessor {
 
     private final IncomingMessageHandler handler;
     private final TelegramSender sender;
-
-    public TelegramUpdateProcessor(IncomingMessageHandler handler, TelegramSender sender) {
-        this.handler = handler;
-        this.sender = sender;
-    }
+    private final BotMetrics metrics;
 
     public void process(Update update) {
         if (update == null) {
@@ -35,6 +34,7 @@ public class TelegramUpdateProcessor {
 
         long chatId = message.chat().id();
         long userId = message.from() != null ? message.from().id() : 0L;
+        metrics.incrementTelegramRequest(text.trim().startsWith("/") ? "command" : "message");
 
         log.atInfo()
                 .addKeyValue("updateId", update.updateId())

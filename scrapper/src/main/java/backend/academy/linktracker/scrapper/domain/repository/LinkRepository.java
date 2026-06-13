@@ -19,4 +19,6 @@ public interface LinkRepository {
     Collection<MonitoredLink> findAllMonitoredLinks();
 
     List<MonitoredLink> findMonitoredLinksBatch(long afterLinkId, int limit);
+
+    long countMonitoredLinksByHost(String host);
 }

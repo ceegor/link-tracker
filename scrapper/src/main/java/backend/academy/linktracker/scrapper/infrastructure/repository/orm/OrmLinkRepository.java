@@ -104,6 +104,11 @@ public class OrmLinkRepository implements LinkRepository {
                 .toList();
     }
 
+    @Override
+    public long countMonitoredLinksByHost(String host) {
+        return subscriptionJpaRepository.countDistinctLinksByHost(host);
+    }
+
     private MonitoredLink toMonitoredLink(List<SubscriptionEntity> subscriptions) {
         SubscriptionEntity first = subscriptions.getFirst();
         LinkEntity link = first.getLink();

@@ -1,0 +1,5 @@
+.git
+.idea
+.m2
+*.log
+.env

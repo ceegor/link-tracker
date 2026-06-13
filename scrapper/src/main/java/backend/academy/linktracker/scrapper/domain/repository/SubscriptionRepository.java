@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.repository;
 
 import backend.academy.linktracker.scrapper.domain.model.TrackedLink;
+import org.springframework.data.jpa.repository.Query;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
