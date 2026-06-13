@@ -9,7 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.scrapper.domain.service.LinksResponseCache;
+import backend.academy.linktracker.scrapper.configuration.ClientSideLinksCache;
+import backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -48,7 +51,7 @@ public class ScrapperApiOrmIntegrationTest {
     private StringRedisTemplate redisTemplate;
 
     @Autowired
-    private LinksResponseCache linksResponseCache;
+    private CacheManager cacheManager;
 
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -496,10 +499,13 @@ public class ScrapperApiOrmIntegrationTest {
     }
 
     private void clearLinksCache() {
-        linksResponseCache.evictALlLocal();
+        Cache linksCache = cacheManager.getCache(LinksCacheConfiguration.LINKS_CACHE_NAME);
+        if (linksCache instanceof ClientSideLinksCache clientSideLinksCache) {
+            clientSideLinksCache.clearLocal();
+        }
         redisTemplate.delete(List.of(
-                LinksResponseCache.KEY_PREFIX + "1",
-                LinksResponseCache.KEY_PREFIX + "2",
-                LinksResponseCache.KEY_PREFIX + "999"));
+                LinksCacheConfiguration.LINKS_CACHE_NAME + "::1",
+                LinksCacheConfiguration.LINKS_CACHE_NAME + "::2",
+                LinksCacheConfiguration.LINKS_CACHE_NAME + "::999"));
     }
 }

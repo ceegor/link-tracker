@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -31,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class LinkService {
 
     private final ChatRepository chatRepository;
@@ -40,23 +42,6 @@ public class LinkService {
     private final FilterRepository filterRepository;
     private final RepositorySanitizers repositorySanitizers;
     private final UriNormalizer uriNormalizer;
-
-    public LinkService(
-            ChatRepository chatRepository,
-            LinkRepository linkRepository,
-            SubscriptionRepository subscriptionRepository,
-            TagRepository tagRepository,
-            FilterRepository filterRepository,
-            RepositorySanitizers repositorySanitizers,
-            UriNormalizer uriNormalizer) {
-        this.chatRepository = chatRepository;
-        this.linkRepository = linkRepository;
-        this.subscriptionRepository = subscriptionRepository;
-        this.tagRepository = tagRepository;
-        this.filterRepository = filterRepository;
-        this.repositorySanitizers = repositorySanitizers;
-        this.uriNormalizer = uriNormalizer;
-    }
 
     @Cacheable(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional(readOnly = true)

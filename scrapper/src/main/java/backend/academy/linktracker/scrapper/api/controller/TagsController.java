@@ -6,6 +6,7 @@ import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.TagResponse;
 import backend.academy.linktracker.scrapper.domain.service.TagService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,16 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/tags")
 public class TagsController {
 
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
     private final TagService tagService;
-
-    public TagsController(TagService tagService) {
-        this.tagService = tagService;
-    }
 
     @GetMapping
     public ResponseEntity<ListTagsResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
