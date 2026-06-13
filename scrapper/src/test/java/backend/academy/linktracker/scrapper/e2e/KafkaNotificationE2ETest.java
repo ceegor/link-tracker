@@ -15,6 +15,7 @@ import backend.academy.linktracker.scrapper.bot.dto.BotNotification;
 import backend.academy.linktracker.scrapper.bot.dto.NotificationType;
 import com.example.notification.BotNotificationEvent;
 import com.example.notification.NotificationEventType;
+import com.example.notification.NotificationPriority;
 import java.time.Duration;
 import java.util.List;
 import java.util.Properties;
@@ -142,6 +143,7 @@ public class KafkaNotificationE2ETest {
                                     .setType(NotificationEventType.LINK_UPDATE)
                                     .setText("")
                                     .setTgChatIds(List.of(102L))
+                                    .setPriority(NotificationPriority.MEDIUM)
                                     .build())
                     .get();
 

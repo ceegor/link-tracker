@@ -1,6 +1,7 @@
 package backend.academy.linktracker.ai.kafka;
 
 import backend.academy.linktracker.ai.domain.LinkUpdateProcessor;
+import backend.academy.linktracker.ai.domain.grouping.UpdateGroupingService;
 import com.example.notification.BotNotificationEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class RawUpdateKafkaListener {
 
     private final LinkUpdateProcessor processor;
-    private final ProcessedUpdatePublisher publisher;
+    private final UpdateGroupingService groupingService;
 
     @KafkaListener(topics = "${app.ai-agent.kafka.input-topic}")
     public void listen(ConsumerRecord<String, BotNotificationEvent> record) {
@@ -29,7 +30,7 @@ public class RawUpdateKafkaListener {
         processor
                 .process(event)
                 .ifPresentOrElse(
-                        processed -> publisher.publish(record.key(), processed),
+                        processed -> groupingService.accept(record.key(), processed),
                         () -> log.atInfo().addKeyValue("eventId", record.key()).log("Raw update was filtered out"));
     }
 }

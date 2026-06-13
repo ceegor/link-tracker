@@ -1,6 +1,5 @@
-package backend.academy.linktracker.ai.domain;
+package backend.academy.linktracker.ai.domain.filter;
 
-import backend.academy.linktracker.ai.domain.filter.UpdateFilterRule;
 import backend.academy.linktracker.ai.properties.AiAgentProperties;
 import com.example.notification.BotNotificationEvent;
 import java.util.Locale;
@@ -12,25 +11,26 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
-@Order(10)
+@Order(20)
 @RequiredArgsConstructor
-public class ExcludedAuthorUpdateFilterRule implements UpdateFilterRule {
+public class StopWordsUpdateFilterRule implements UpdateFilterRule {
     private final AiAgentProperties properties;
 
     @Override
     public boolean shouldPass(BotNotificationEvent event) {
-        String author = event.getAuthor();
-        if (!StringUtils.hasText(author)) {
+        String text = event.getText();
+        if (!StringUtils.hasText(text)) {
             return true;
         }
 
-        return !excludedAuthors().contains(normalize(author));
+        String normalizedText = normalize(text);
+        return stopWords().stream().noneMatch(normalizedText::contains);
     }
 
-    private Set<String> excludedAuthors() {
-        return properties.getFiltering().getExcludedAuthors().stream()
+    private Set<String> stopWords() {
+        return properties.getFiltering().getStopWords().stream()
                 .filter(StringUtils::hasText)
-                .map(ExcludedAuthorUpdateFilterRule::normalize)
+                .map(StopWordsUpdateFilterRule::normalize)
                 .collect(Collectors.toUnmodifiableSet());
     }
 

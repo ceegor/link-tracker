@@ -45,3 +45,16 @@ app:
         api-key: ${OPENAI_API_KEY:}
         model: ${OPENAI_MODEL:gpt-4o-mini}
         base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+    prioritization:
+      high-keywords:
+        - critical
+        - urgent
+        - breaking
+        - security
+      low-keywords:
+        - minor
+        - typo
+        - chore
+        - docs
+    grouping:
+      window-ms: 30000

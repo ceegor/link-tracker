@@ -8,6 +8,7 @@ import backend.academy.linktracker.ai.TestcontainersConfiguration;
 import backend.academy.linktracker.ai.summarization.Summarizer;
 import com.example.notification.BotNotificationEvent;
 import com.example.notification.NotificationEventType;
+import com.example.notification.NotificationPriority;
 import java.time.Duration;
 import java.util.List;
 import java.util.Properties;
@@ -44,6 +45,12 @@ import org.springframework.test.annotation.DirtiesContext;
             "app.ai-agent.filtering.min-length=10",
             "app.ai-agent.summarization.threshold=30",
             "app.ai-agent.summarization.openai.enabled=false",
+            "app.ai-agent.grouping.window-ms=200",
+            "app.ai-agent.prioritization.high-keywords[0]=critical",
+            "app.ai-agent.prioritization.low-keywords[0]=minor",
+            "app.ai-agent.prioritization.high-keywords[1]=urgent",
+            "app.ai-agent.prioritization.low-keywords[1]=typo",
+            "app.ai-agent.prioritization.low-keywords[2]=docs",
             "spring.kafka.consumer.group-id=link-tracker-ai-agent-test",
             "spring.kafka.consumer.auto-offset-reset=earliest",
             "spring.kafka.consumer.key-deserializer=org.springframework.kafka.support.serializer.ErrorHandlingDeserializer",
@@ -83,6 +90,7 @@ public class AiAgentKafkaIntegrationTest {
                     assertThat(record.key()).isEqualTo(eventId);
                     assertThat(record.value().getText()).isEqualTo("Valid link update text");
                     assertThat(record.value().getAuthor()).isEqualTo("alice");
+                    assertThat(record.value().getPriority()).isEqualTo(NotificationPriority.MEDIUM);
                 });
             });
         }
@@ -151,11 +159,67 @@ public class AiAgentKafkaIntegrationTest {
         }
     }
 
+    @Test
+    void aiAgent_whenMessageContainsHighKeyword_publishesWithHighPriority() throws Exception {
+        try (KafkaConsumer<String, BotNotificationEvent> consumer = outputConsumer()) {
+            consumer.subscribe(List.of("link.processed-updates"));
+            waitForAssignment(consumer);
+
+            String eventId = UUID.randomUUID().toString();
+
+            kafkaTemplate
+                    .send("link.raw-updates", eventId, event("critical bug fix is ready", "alice"))
+                    .get();
+
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+                var records = consumer.poll(Duration.ofMillis(500));
+
+                assertThat(records.records("link.processed-updates")).anySatisfy(record -> {
+                    assertThat(record.key()).isEqualTo(eventId);
+                    assertThat(record.value().getPriority()).isEqualTo(NotificationPriority.HIGH);
+                });
+            });
+        }
+    }
+
+    @Test
+    void aiAgent_whenSeveralMessagesForSameChat_groupsAndPublishesOneMessage() throws Exception {
+        try (KafkaConsumer<String, BotNotificationEvent> consumer = outputConsumer()) {
+            consumer.subscribe(List.of("link.processed-updates"));
+            waitForAssignment(consumer);
+
+            long chatId = 9_001L;
+            String firstText = "critical update for grouping";
+            String secondText = "minor update for grouping";
+
+            kafkaTemplate
+                    .send("link.raw-updates", UUID.randomUUID().toString(), event(firstText, "alice", chatId))
+                    .get();
+
+            kafkaTemplate
+                    .send("link.raw-updates", UUID.randomUUID().toString(), event(secondText, "alice", chatId))
+                    .get();
+
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+                var records = consumer.poll(Duration.ofMillis(500));
+
+                assertThat(records.records("link.processed-updates")).anySatisfy(record -> {
+                    BotNotificationEvent event = record.value();
+
+                    assertThat(event.getTgChatIds()).containsExactly(chatId);
+                    assertThat(event.getPriority()).isEqualTo(NotificationPriority.HIGH);
+                    assertThat(event.getText())
+                            .isEqualTo(String.join(System.lineSeparator(), "1. " + firstText, "2. " + secondText));
+                });
+            });
+        }
+    }
+
     private KafkaConsumer<String, BotNotificationEvent> outputConsumer() {
         Properties properties = new Properties();
         properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaContainer.getBootstrapServers());
         properties.put(ConsumerConfig.GROUP_ID_CONFIG, "ai-agent-output-test-" + UUID.randomUUID());
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         properties.put(
                 ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,
@@ -178,11 +242,16 @@ public class AiAgentKafkaIntegrationTest {
     }
 
     private static BotNotificationEvent event(String text, String author) {
+        return event(text, author, 100L);
+    }
+
+    private static BotNotificationEvent event(String text, String author, long chatId) {
         return BotNotificationEvent.newBuilder()
                 .setType(NotificationEventType.LINK_UPDATE)
                 .setText(text)
                 .setAuthor(author)
-                .setTgChatIds(List.of(100L))
+                .setTgChatIds(List.of(chatId))
+                .setPriority(NotificationPriority.MEDIUM)
                 .build();
     }
 

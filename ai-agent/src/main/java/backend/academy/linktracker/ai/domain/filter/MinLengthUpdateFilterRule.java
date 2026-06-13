@@ -1,6 +1,5 @@
-package backend.academy.linktracker.ai.domain;
+package backend.academy.linktracker.ai.domain.filter;
 
-import backend.academy.linktracker.ai.domain.filter.UpdateFilterRule;
 import backend.academy.linktracker.ai.properties.AiAgentProperties;
 import com.example.notification.BotNotificationEvent;
 import lombok.RequiredArgsConstructor;

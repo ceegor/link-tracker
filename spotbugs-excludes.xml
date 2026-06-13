@@ -14,7 +14,10 @@
     <!-- Avro generated classes -->
     <Match>
         <Class name="~com\.example\.notification\..*"/>
-        <Bug pattern="MS_EXPOSE_REP"/>
+        <Or>
+            <Bug pattern="MS_EXPOSE_REP"/>
+            <Bug pattern="SF_SWITCH_FALLTHROUGH"/>
+        </Or>
     </Match>
     <Match>
         <Or>

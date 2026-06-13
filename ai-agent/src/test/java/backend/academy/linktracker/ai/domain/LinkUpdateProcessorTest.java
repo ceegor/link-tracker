@@ -2,9 +2,15 @@ package backend.academy.linktracker.ai.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import backend.academy.linktracker.ai.domain.filter.ExcludedAuthorUpdateFilterRule;
+import backend.academy.linktracker.ai.domain.filter.MinLengthUpdateFilterRule;
+import backend.academy.linktracker.ai.domain.filter.StopWordsUpdateFilterRule;
+import backend.academy.linktracker.ai.domain.filter.UpdateFilter;
+import backend.academy.linktracker.ai.domain.priority.UpdatePrioritizer;
 import backend.academy.linktracker.ai.properties.AiAgentProperties;
 import com.example.notification.BotNotificationEvent;
 import com.example.notification.NotificationEventType;
+import com.example.notification.NotificationPriority;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -70,6 +76,24 @@ public class LinkUpdateProcessorTest {
         assertThat(processor.process(event)).containsSame(event);
     }
 
+    @Test
+    void process_whenUpdateContainsHighKeyword_setsHighPriority() {
+        LinkUpdateProcessor processor = processor(properties());
+
+        assertThat(processor.process(event("critical security update", "alice")))
+                .hasValueSatisfying(
+                        processed -> assertThat(processed.getPriority()).isEqualTo(NotificationPriority.HIGH));
+    }
+
+    @Test
+    void process_whenUpdateContainsLowKeyword_setsLowPriority() {
+        LinkUpdateProcessor processor = processor(properties());
+
+        assertThat(processor.process(event("minor docs update", "alice")))
+                .hasValueSatisfying(
+                        processed -> assertThat(processed.getPriority()).isEqualTo(NotificationPriority.LOW));
+    }
+
     private static LinkUpdateProcessor processor(AiAgentProperties properties) {
         return processor(properties, new RecordingSummarizer());
     }
@@ -81,7 +105,8 @@ public class LinkUpdateProcessorTest {
                         new ExcludedAuthorUpdateFilterRule(properties),
                         new StopWordsUpdateFilterRule(properties))),
                 summarizer,
-                properties);
+                properties,
+                new UpdatePrioritizer(properties));
     }
 
     private static AiAgentProperties properties() {
@@ -90,6 +115,8 @@ public class LinkUpdateProcessorTest {
         properties.getFiltering().setExcludedAuthors(List.of("bot-user"));
         properties.getFiltering().setMinLength(10);
         properties.getSummarization().setThreshold(100);
+        properties.getPrioritization().setHighKeywords(List.of("critical", "urgent", "breaking", "security"));
+        properties.getPrioritization().setLowKeywords(List.of("minor", "typo", "chore", "docs"));
 
         return properties;
     }
@@ -100,6 +127,7 @@ public class LinkUpdateProcessorTest {
                 .setText(text)
                 .setAuthor(author)
                 .setTgChatIds(List.of(100L))
+                .setPriority(NotificationPriority.MEDIUM)
                 .build();
     }
 }

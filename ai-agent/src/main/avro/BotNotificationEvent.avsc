@@ -26,6 +26,15 @@
                 "type": "array",
                 "items": "long"
             }
+        },
+        {
+            "name": "priority",
+            "type": {
+                "type": "enum",
+                "name": "NotificationPriority",
+                "symbols": ["HIGH", "MEDIUM", "LOW"]
+            },
+            "default": "MEDIUM"
         }
     ]
 }
