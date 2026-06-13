@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.scrapper;
 
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import backend.academy.linktracker.bot.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.scrapper.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.scrapper.dto.LinkResponse;
@@ -7,7 +8,6 @@ import backend.academy.linktracker.bot.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.bot.scrapper.dto.RemoveLinkRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
-import backend.academy.linktracker.bot.metrics.BotMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestClient;
@@ -45,10 +45,10 @@ public class RestClientScrapperClient implements ScrapperClient {
         return metrics.recordCommandDuration("scrapper_sync_api", "get_links", () -> {
             try {
                 return client.get()
-                    .uri("/links")
-                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                    .retrieve()
-                    .body(ListLinksResponse.class);
+                        .uri("/links")
+                        .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                        .retrieve()
+                        .body(ListLinksResponse.class);
             } catch (RestClientResponseException ex) {
                 throw toScrapperException(ex);
             }
@@ -60,11 +60,11 @@ public class RestClientScrapperClient implements ScrapperClient {
         return metrics.recordCommandDuration("scrapper_sync_api", "add_link", () -> {
             try {
                 return client.post()
-                    .uri("/links")
-                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                    .body(request)
-                    .retrieve()
-                    .body(LinkResponse.class);
+                        .uri("/links")
+                        .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                        .body(request)
+                        .retrieve()
+                        .body(LinkResponse.class);
             } catch (RestClientResponseException ex) {
                 throw toScrapperException(ex);
             }
@@ -76,11 +76,11 @@ public class RestClientScrapperClient implements ScrapperClient {
         return metrics.recordCommandDuration("scrapper_sync_api", "remove_link", () -> {
             try {
                 return client.method(HttpMethod.DELETE)
-                    .uri("/links")
-                    .header(TG_CHAT_HEADER, String.valueOf(chatId))
-                    .body(request)
-                    .retrieve()
-                    .body(LinkResponse.class);
+                        .uri("/links")
+                        .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                        .body(request)
+                        .retrieve()
+                        .body(LinkResponse.class);
             } catch (RestClientResponseException ex) {
                 throw toScrapperException(ex);
             }

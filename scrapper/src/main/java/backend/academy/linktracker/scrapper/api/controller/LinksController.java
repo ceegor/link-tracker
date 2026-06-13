@@ -33,41 +33,33 @@ public class LinksController {
     @GetMapping
     public ResponseEntity<ListLinksResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
         metrics.incrementApiRequests("links_get");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "links",
-            () -> linkService.getLinks(chatId)));
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "links", () -> linkService.getLinks(chatId)));
     }
 
     @PostMapping
     public ResponseEntity<LinkResponse> add(
-        @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody AddLinkRequest request) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody AddLinkRequest request) {
         metrics.incrementApiRequests("links_post");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "links",
-            () -> linkService.addLink(chatId, request)));
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "links", () -> linkService.addLink(chatId, request)));
     }
 
     @PutMapping("/{linkId}/tags")
     public ResponseEntity<LinkResponse> replaceTags(
-        @RequestHeader(TG_CHAT_HEADER) long chatId,
-        @PathVariable long linkId,
-        @Valid @RequestBody ReplaceLinkTagsRequest request) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId,
+            @PathVariable long linkId,
+            @Valid @RequestBody ReplaceLinkTagsRequest request) {
         metrics.incrementApiRequests("links_put_tags");
         return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "links",
-            () -> linkService.replaceTags(chatId, linkId, request)));
+                "database", "links", () -> linkService.replaceTags(chatId, linkId, request)));
     }
 
     @DeleteMapping
     public ResponseEntity<LinkResponse> remove(
-        @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody RemoveLinkRequest request) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody RemoveLinkRequest request) {
         metrics.incrementApiRequests("links_delete");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "links",
-            () -> linkService.removeLink(chatId, request)));
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "links", () -> linkService.removeLink(chatId, request)));
     }
 }

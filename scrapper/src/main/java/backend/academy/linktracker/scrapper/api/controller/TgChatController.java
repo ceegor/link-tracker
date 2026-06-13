@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.api.controller;
 
 import backend.academy.linktracker.scrapper.domain.service.ChatService;
+import backend.academy.linktracker.scrapper.metrics.ScrapperMetrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import backend.academy.linktracker.scrapper.metrics.ScrapperMetrics;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

@@ -26,10 +26,10 @@ public class ScrapperMetrics {
 
     public void incrementApiRequests(String source) {
         Counter.builder("api_requests")
-            .description("Incoming Scrapper API requests")
-            .tag("source", normalize(source))
-            .register(registry)
-            .increment();
+                .description("Incoming Scrapper API requests")
+                .tag("source", normalize(source))
+                .register(registry)
+                .increment();
     }
 
     public <T> T recordRequestDuration(String scope, String scopeType, Supplier<T> action) {
@@ -52,24 +52,24 @@ public class ScrapperMetrics {
 
     private void registerLinksOnTrackGauge(String trackedSource) {
         Gauge.builder(
-                "links_on_track_total",
-                linkRepository,
-                repository -> repository.countMonitoredLinksByHost(trackedSource))
-            .description("Active monitored links grouped by tracked source")
-            .tag("tracked_source", trackedSource)
-            .register(registry);
+                        "links_on_track_total",
+                        linkRepository,
+                        repository -> repository.countMonitoredLinksByHost(trackedSource))
+                .description("Active monitored links grouped by tracked source")
+                .tag("tracked_source", trackedSource)
+                .register(registry);
     }
 
     private void recordRequestDuration(String scope, String scopeType, long startedAt) {
         double durationMs = (System.nanoTime() - startedAt) / 1_000_000.0;
 
         DistributionSummary.builder("request_duration_ms_total")
-            .description("Scrapper operation duration in milliseconds")
-            .tag("scope", normalize(scope))
-            .tag("scope_type", normalize(scopeType))
-            .serviceLevelObjectives(5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000)
-            .register(registry)
-            .record(durationMs);
+                .description("Scrapper operation duration in milliseconds")
+                .tag("scope", normalize(scope))
+                .tag("scope_type", normalize(scopeType))
+                .serviceLevelObjectives(5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000)
+                .register(registry)
+                .record(durationMs);
     }
 
     private static String normalize(String value) {

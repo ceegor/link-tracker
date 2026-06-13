@@ -32,32 +32,25 @@ public class TagsController {
     @GetMapping
     public ResponseEntity<ListTagsResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
         metrics.incrementApiRequests("tags_get");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "tags",
-            () -> tagService.getTags(chatId)));
+        return ResponseEntity.ok(metrics.recordRequestDuration("database", "tags", () -> tagService.getTags(chatId)));
     }
 
     @PostMapping
     public ResponseEntity<TagResponse> create(
-        @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody CreateTagRequest request) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody CreateTagRequest request) {
         metrics.incrementApiRequests("tags_post");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "tags",
-            () -> tagService.createTag(chatId, request)));
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "tags", () -> tagService.createTag(chatId, request)));
     }
 
     @PutMapping("/{tagId}")
     public ResponseEntity<TagResponse> rename(
-        @RequestHeader(TG_CHAT_HEADER) long chatId,
-        @PathVariable long tagId,
-        @Valid @RequestBody RenameTagRequest request) {
+            @RequestHeader(TG_CHAT_HEADER) long chatId,
+            @PathVariable long tagId,
+            @Valid @RequestBody RenameTagRequest request) {
         metrics.incrementApiRequests("tags_put");
-        return ResponseEntity.ok(metrics.recordRequestDuration(
-            "database",
-            "tags",
-            () -> tagService.renameTag(chatId, tagId, request)));
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "tags", () -> tagService.renameTag(chatId, tagId, request)));
     }
 
     @DeleteMapping("/{tagId}")

@@ -97,7 +97,7 @@ public class LinkService {
         return toResponse(trackedLink);
     }
 
-    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId", beforeInvocation = true)
     @Transactional
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         ensureChatExists(chatId);

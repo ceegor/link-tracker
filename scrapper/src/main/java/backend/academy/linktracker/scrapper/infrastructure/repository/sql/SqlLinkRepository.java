@@ -8,8 +8,8 @@ import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -132,14 +132,12 @@ public class SqlLinkRepository implements LinkRepository {
     @Override
     public long countMonitoredLinksByHost(String host) {
         Long count = jdbcTemplate.queryForObject(
-            """
+                """
             select count(distinct l.id)
             from links l
             join subscriptions s on s.link_id = l.id
             where lower(l.url) like :hostPattern
-            """,
-            new MapSqlParameterSource("hostPattern", "%" + host.toLowerCase(Locale.ROOT) + "%"),
-            Long.class);
+            """, new MapSqlParameterSource("hostPattern", "%" + host.toLowerCase(Locale.ROOT) + "%"), Long.class);
 
         return count == null ? 0L : count;
     }

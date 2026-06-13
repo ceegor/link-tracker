@@ -1,11 +1,11 @@
 package backend.academy.linktracker.bot.api;
 
 import backend.academy.linktracker.bot.api.dto.BotNotification;
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import backend.academy.linktracker.bot.telegram.TelegramSender;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import backend.academy.linktracker.bot.metrics.BotMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

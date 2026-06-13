@@ -2,22 +2,22 @@ package backend.academy.linktracker.bot.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import backend.academy.linktracker.bot.metrics.BotMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 public class CommandDispatcherTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-        .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-        .withBean(BotMetrics.class)
-        .withBean(CommandParser.class)
-        .withBean(StartStubCommand.class)
-        .withBean(HelpStubCommand.class)
-        .withBean(InMemoryCommandRegistry.class)
-        .withBean(CommandDispatcher.class);
+            .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+            .withBean(BotMetrics.class)
+            .withBean(CommandParser.class)
+            .withBean(StartStubCommand.class)
+            .withBean(HelpStubCommand.class)
+            .withBean(InMemoryCommandRegistry.class)
+            .withBean(CommandDispatcher.class);
 
     @Test
     void start_isDispatchedToStartCommand() {
@@ -60,17 +60,17 @@ public class CommandDispatcherTest {
     @Test
     void dispatcher_passesArgsToCommand() {
         new ApplicationContextRunner()
-            .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-            .withBean(BotMetrics.class)
-            .withBean(CommandDispatcher.class)
-            .withBean(CommandParser.class)
-            .withBean(InMemoryCommandRegistry.class)
-            .withBean(ArgEchoCommand.class)
-            .run(ctx -> {
-                var dispatcher = ctx.getBean(CommandDispatcher.class);
-                var reply = dispatcher.dispatch("/echo 123", 10L, 20L).orElseThrow();
-                assertThat(reply).isEqualTo("args=123");
-            });
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withBean(BotMetrics.class)
+                .withBean(CommandDispatcher.class)
+                .withBean(CommandParser.class)
+                .withBean(InMemoryCommandRegistry.class)
+                .withBean(ArgEchoCommand.class)
+                .run(ctx -> {
+                    var dispatcher = ctx.getBean(CommandDispatcher.class);
+                    var reply = dispatcher.dispatch("/echo 123", 10L, 20L).orElseThrow();
+                    assertThat(reply).isEqualTo("args=123");
+                });
     }
 
     static class HelpStubCommand implements BotCommand {

@@ -1,9 +1,9 @@
 package backend.academy.linktracker.bot.command;
 
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import backend.academy.linktracker.bot.metrics.BotMetrics;
 
 @Component
 @RequiredArgsConstructor

@@ -16,25 +16,25 @@ public class BotMetrics {
 
     public void incrementCommandRequest(String command) {
         Counter.builder("command_requests_total")
-            .description("Processed Telegram bot commands")
-            .tag("command", normalize(command))
-            .register(registry)
-            .increment();
+                .description("Processed Telegram bot commands")
+                .tag("command", normalize(command))
+                .register(registry)
+                .increment();
     }
 
     public void incrementSentNotification() {
         Counter.builder("sent_notification_total")
-            .description("Sent bot notifications")
-            .register(registry)
-            .increment();
+                .description("Sent bot notifications")
+                .register(registry)
+                .increment();
     }
 
     public void incrementTelegramRequest(String requestType) {
         Counter.builder("telegram_requests")
-            .description("Incoming Telegram text requests")
-            .tag("request_type", normalize(requestType))
-            .register(registry)
-            .increment();
+                .description("Incoming Telegram text requests")
+                .tag("request_type", normalize(requestType))
+                .register(registry)
+                .increment();
     }
 
     public <T> T recordCommandDuration(String scope, String scopeType, Supplier<T> action) {
@@ -59,12 +59,12 @@ public class BotMetrics {
         double durationMs = (System.nanoTime() - startedAt) / 1_000_000.0;
 
         DistributionSummary.builder("command_duration_ms_total")
-            .description("Bot operation duration in milliseconds")
-            .tag("scope", normalize(scope))
-            .tag("scope_type", normalize(scopeType))
-            .serviceLevelObjectives(5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000)
-            .register(registry)
-            .record(durationMs);
+                .description("Bot operation duration in milliseconds")
+                .tag("scope", normalize(scope))
+                .tag("scope_type", normalize(scopeType))
+                .serviceLevelObjectives(5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000)
+                .register(registry)
+                .record(durationMs);
     }
 
     private static String normalize(String value) {
