@@ -1,19 +1,23 @@
 package backend.academy.linktracker.ai.summarization;
 
-public class TruncatingSummarizer implements Summarizer {
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class TruncatingSummarizer implements SummarizationStrategy {
 
     private final int threshold;
 
-    public TruncatingSummarizer(int threshold) {
-        this.threshold = threshold;
-    }
-
     @Override
-    public String summarize(String text) {
-        if (text == null || text.length() <= threshold) {
-            return text;
+    public Optional<String> trySummarize(String text) {
+        if (text == null) {
+            return Optional.empty();
         }
 
-        return text.substring(0, threshold) + "...";
+        if (text.length() <= threshold) {
+            return Optional.of(text);
+        }
+
+        return Optional.of(text.substring(0, threshold) + "...");
     }
 }

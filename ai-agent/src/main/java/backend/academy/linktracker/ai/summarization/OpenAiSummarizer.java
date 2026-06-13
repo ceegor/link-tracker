@@ -4,42 +4,39 @@ import backend.academy.linktracker.ai.properties.AiAgentProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 @Slf4j
-public class OpenAiSummarizer implements Summarizer {
+@RequiredArgsConstructor
+public class OpenAiSummarizer implements SummarizationStrategy {
 
-    private final RestClient restClient;
+    private final RestClient.Builder restClientBuilder;
     private final ObjectMapper objectMapper;
     private final AiAgentProperties.OpenAi properties;
-    private final Summarizer fallback;
+    private RestClient restClient;
 
-    public OpenAiSummarizer(
-            RestClient.Builder restClientBuilder,
-            ObjectMapper objectMapper,
-            AiAgentProperties.OpenAi properties,
-            Summarizer fallback) {
-        this.objectMapper = objectMapper;
-        this.properties = properties;
-        this.fallback = fallback;
-
+    @PostConstruct
+    void initRestClient() {
         RestClient.Builder builder = restClientBuilder.baseUrl(properties.getBaseUrl());
         if (StringUtils.hasText(properties.getApiKey())) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getApiKey());
         }
 
-        this.restClient = builder.build();
+        restClient = builder.build();
     }
 
     @Override
-    public String summarize(String text) {
+    public Optional<String> trySummarize(String text) {
         if (!properties.isEnabled() || !StringUtils.hasText(properties.getApiKey())) {
-            return fallback.summarize(text);
+            return Optional.empty();
         }
 
         try {
@@ -61,10 +58,10 @@ public class OpenAiSummarizer implements Summarizer {
                     .body(String.class);
 
             String summary = extractText(response);
-            return StringUtils.hasText(summary) ? summary.strip() : fallback.summarize(text);
+            return StringUtils.hasText(summary) ? Optional.of(summary.strip()) : Optional.empty();
         } catch (RuntimeException exception) {
-            log.warn("OpenAI summarization failed, using fallback summarizer", exception);
-            return fallback.summarize(text);
+            log.warn("OpenAI summarization failed", exception);
+            return Optional.empty();
         }
     }
 

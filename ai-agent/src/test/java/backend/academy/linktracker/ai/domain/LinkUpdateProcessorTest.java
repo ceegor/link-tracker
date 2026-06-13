@@ -75,7 +75,13 @@ public class LinkUpdateProcessorTest {
     }
 
     private static LinkUpdateProcessor processor(AiAgentProperties properties, RecordingSummarizer summarizer) {
-        return new LinkUpdateProcessor(new UpdateFilter(properties), summarizer, properties);
+        return new LinkUpdateProcessor(
+                new UpdateFilter(List.of(
+                        new MinLengthUpdateFilterRule(properties),
+                        new ExcludedAuthorUpdateFilterRule(properties),
+                        new StopWordsUpdateFilterRule(properties))),
+                summarizer,
+                properties);
     }
 
     private static AiAgentProperties properties() {

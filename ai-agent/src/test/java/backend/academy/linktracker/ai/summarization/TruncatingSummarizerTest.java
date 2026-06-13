@@ -10,13 +10,13 @@ public class TruncatingSummarizerTest {
     void summarize_whenTextIsLongerThanThreshold_truncatesText() {
         TruncatingSummarizer summarizer = new TruncatingSummarizer(10);
 
-        assertThat(summarizer.summarize("Very long update text")).isEqualTo("Very long ...");
+        assertThat(summarizer.trySummarize("Very long update text")).hasValue("Very long ...");
     }
 
     @Test
     void summarize_whenTextIsShorterThanThreshold_returnsOriginalText() {
         TruncatingSummarizer summarizer = new TruncatingSummarizer(100);
 
-        assertThat(summarizer.summarize("Short update")).isEqualTo("Short update");
+        assertThat(summarizer.trySummarize("Short update")).hasValue("Short update");
     }
 }
