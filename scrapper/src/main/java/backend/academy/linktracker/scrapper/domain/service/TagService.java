@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.service;
 
+import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
+
 import backend.academy.linktracker.scrapper.api.dto.CreateTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.ListTagsResponse;
 import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
@@ -11,25 +13,21 @@ import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repository.TagRepository;
 import backend.academy.linktracker.scrapper.util.RepositorySanitizers;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class TagService {
 
     private final ChatRepository chatRepository;
     private final TagRepository tagRepository;
     private final RepositorySanitizers repositorySanitizers;
-
-    public TagService(
-            ChatRepository chatRepository, TagRepository tagRepository, RepositorySanitizers repositorySanitizers) {
-        this.chatRepository = chatRepository;
-        this.tagRepository = tagRepository;
-        this.repositorySanitizers = repositorySanitizers;
-    }
 
     @Transactional(readOnly = true)
     public ListTagsResponse getTags(long chatId) {
@@ -67,6 +65,7 @@ public class TagService {
         }
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public TagResponse renameTag(long chatId, long tagId, RenameTagRequest request) {
         ensureChatExists(chatId);
@@ -97,6 +96,7 @@ public class TagService {
         }
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public void deleteTag(long chatId, long tagId) {
         ensureChatExists(chatId);

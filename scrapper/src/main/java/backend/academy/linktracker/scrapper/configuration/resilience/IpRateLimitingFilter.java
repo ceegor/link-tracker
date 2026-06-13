@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.properties.RateLimitProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,8 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,13 +23,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @ConditionalOnProperty(prefix = "app.rate-limit", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class IpRateLimitingFilter extends OncePerRequestFilter {
 
-    private final RateLimitProperties properties;
     private final ObjectMapper objectMapper;
-    private final ConcurrentMap<String, RateLimiter> limiters = new ConcurrentHashMap<>();
+    private final RateLimiterRegistry rateLimiterRegistry;
 
     public IpRateLimitingFilter(RateLimitProperties properties, ObjectMapper objectMapper) {
-        this.properties = properties;
         this.objectMapper = objectMapper;
+        this.rateLimiterRegistry = RateLimiterRegistry.of(RateLimiterConfig.custom()
+                .limitForPeriod(properties.getLimitForPeriod())
+                .limitRefreshPeriod(properties.getLimitRefreshPeriod())
+                .timeoutDuration(properties.getTimeoutDuration())
+                .build());
     }
 
     @Override
@@ -42,7 +44,7 @@ public class IpRateLimitingFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        RateLimiter limiter = limiters.computeIfAbsent(clientIp(request), this::createLimiter);
+        RateLimiter limiter = rateLimiterRegistry.rateLimiter("http-client-" + clientIp(request));
 
         if (!limiter.acquirePermission()) {
             writeTooManyRequests(response);
@@ -50,16 +52,6 @@ public class IpRateLimitingFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private RateLimiter createLimiter(String clientIp) {
-        RateLimiterConfig config = RateLimiterConfig.custom()
-                .limitForPeriod(properties.getLimitForPeriod())
-                .limitRefreshPeriod(properties.getLimitRefreshPeriod())
-                .timeoutDuration(properties.getTimeoutDuration())
-                .build();
-
-        return RateLimiter.of("http-client-" + clientIp, config);
     }
 
     private static String clientIp(HttpServletRequest request) {

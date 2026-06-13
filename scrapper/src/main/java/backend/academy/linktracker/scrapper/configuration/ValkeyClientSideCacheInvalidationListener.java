@@ -1,4 +1,6 @@
-package backend.academy.linktracker.scrapper.domain.service;
+package backend.academy.linktracker.scrapper.configuration;
+
+import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
 
 import io.lettuce.core.AbstractRedisClient;
 import io.lettuce.core.RedisClient;
@@ -16,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.stereotype.Service;
 
@@ -28,22 +32,34 @@ import org.springframework.stereotype.Service;
         matchIfMissing = true)
 public class ValkeyClientSideCacheInvalidationListener implements InitializingBean, DisposableBean {
 
+    private static final String LINKS_CACHE_KEY_PREFIX = LINKS_CACHE_NAME + "::";
+
     private final LettuceConnectionFactory connectionFactory;
-    private final LinksResponseCache linksResponseCache;
+    private final CacheManager cacheManager;
 
     private StatefulConnection<String, String> trackingConnection;
+    private ClientSideLinksCache linksCache;
 
     public ValkeyClientSideCacheInvalidationListener(
-            LettuceConnectionFactory connectionFactory, LinksResponseCache linksResponseCache) {
+            LettuceConnectionFactory connectionFactory, CacheManager cacheManager) {
         this.connectionFactory = connectionFactory;
-        this.linksResponseCache = linksResponseCache;
+        this.cacheManager = cacheManager;
     }
 
     @Override
     public void afterPropertiesSet() {
+        Cache cache = cacheManager.getCache(LINKS_CACHE_NAME);
+        if (!(cache instanceof ClientSideLinksCache clientSideLinksCache)) {
+            log.warn("Valkey client-side cache tracking is disabled: links cache is not client-side");
+            return;
+        }
+
+        linksCache = clientSideLinksCache;
+
         try {
             enableClientSideTracking();
         } catch (RuntimeException ex) {
+            linksCache.clearLocal();
             log.warn("Valkey client-side cache tracking is disabled", ex);
         }
     }
@@ -53,11 +69,14 @@ public class ValkeyClientSideCacheInvalidationListener implements InitializingBe
         if (trackingConnection != null) {
             trackingConnection.close();
         }
+        if (linksCache != null) {
+            linksCache.clearLocal();
+        }
     }
 
     private void enableClientSideTracking() {
         AbstractRedisClient nativeClient = connectionFactory.getRequiredNativeClient();
-        TrackingArgs trackingArgs = new TrackingArgs().enabled(true).bcast().prefixes(LinksResponseCache.KEY_PREFIX);
+        TrackingArgs trackingArgs = new TrackingArgs().enabled(true).bcast().prefixes(LINKS_CACHE_KEY_PREFIX);
 
         if (connectionFactory.isClusterAware()) {
             StatefulRedisClusterConnection<String, String> connection =
@@ -72,30 +91,31 @@ public class ValkeyClientSideCacheInvalidationListener implements InitializingBe
             trackingConnection = connection;
         }
 
-        log.info("Valkey client-side cache tracking enabled for prefix {}", LinksResponseCache.KEY_PREFIX);
+        log.info("Valkey client-side cache tracking enabled for prefix {}", LINKS_CACHE_KEY_PREFIX);
     }
 
     private void handleInvalidation(PushMessage message) {
-        if (!"invalidate".equalsIgnoreCase(message.getType())) {
+        if (!"invalidate".equalsIgnoreCase(message.getType()) || linksCache == null) {
             return;
         }
 
         List<Object> content = message.getContent(this::decode);
-        if (content.isEmpty()) {
-            linksResponseCache.evictALlLocal();
+        if (content == null || content.isEmpty()) {
+            linksCache.clearLocal();
             return;
         }
+
         content.forEach(this::evictContent);
     }
 
     private void evictContent(Object content) {
         if (content == null) {
-            linksResponseCache.evictALlLocal();
+            linksCache.clearLocal();
             return;
         }
 
         if (content instanceof ByteBuffer buffer) {
-            linksResponseCache.evictLocalByKey(decode(buffer));
+            linksCache.evictLocalByRedisKey(decode(buffer));
             return;
         }
 
@@ -104,7 +124,7 @@ public class ValkeyClientSideCacheInvalidationListener implements InitializingBe
             return;
         }
 
-        linksResponseCache.evictLocalByKey(content.toString());
+        linksCache.evictLocalByRedisKey(content.toString());
     }
 
     private String decode(ByteBuffer buffer) {

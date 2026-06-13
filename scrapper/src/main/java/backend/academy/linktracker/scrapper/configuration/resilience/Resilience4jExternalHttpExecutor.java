@@ -11,23 +11,19 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 @Component
+@RequiredArgsConstructor
 public class Resilience4jExternalHttpExecutor implements ExternalHttpExecutor {
 
     private final HttpResilienceProperties properties;
     private final ConcurrentMap<String, Retry> retries = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, CircuitBreaker> circuitBreakers = new ConcurrentHashMap<>();
     private final List<RetryBackoffStrategy> backoffStrategies;
-
-    public Resilience4jExternalHttpExecutor(
-            HttpResilienceProperties properties, List<RetryBackoffStrategy> backoffStrategies) {
-        this.properties = properties;
-        this.backoffStrategies = backoffStrategies;
-    }
 
     @Override
     public <T> T execute(String name, Supplier<T> supplier) {

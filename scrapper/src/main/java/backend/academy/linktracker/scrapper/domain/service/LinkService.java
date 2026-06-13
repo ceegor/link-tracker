@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.domain.service;
 
+import static backend.academy.linktracker.scrapper.configuration.LinksCacheConfiguration.LINKS_CACHE_NAME;
+
 import backend.academy.linktracker.scrapper.api.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.api.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
@@ -20,13 +22,17 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class LinkService {
 
     private final ChatRepository chatRepository;
@@ -37,23 +43,7 @@ public class LinkService {
     private final RepositorySanitizers repositorySanitizers;
     private final UriNormalizer uriNormalizer;
 
-    public LinkService(
-            ChatRepository chatRepository,
-            LinkRepository linkRepository,
-            SubscriptionRepository subscriptionRepository,
-            TagRepository tagRepository,
-            FilterRepository filterRepository,
-            RepositorySanitizers repositorySanitizers,
-            UriNormalizer uriNormalizer) {
-        this.chatRepository = chatRepository;
-        this.linkRepository = linkRepository;
-        this.subscriptionRepository = subscriptionRepository;
-        this.tagRepository = tagRepository;
-        this.filterRepository = filterRepository;
-        this.repositorySanitizers = repositorySanitizers;
-        this.uriNormalizer = uriNormalizer;
-    }
-
+    @Cacheable(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional(readOnly = true)
     public ListLinksResponse getLinks(long chatId) {
         ensureChatExists(chatId);
@@ -70,6 +60,7 @@ public class LinkService {
         return new ListLinksResponse(links, links.size());
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         ensureChatExists(chatId);
@@ -106,6 +97,7 @@ public class LinkService {
         return toResponse(trackedLink);
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         ensureChatExists(chatId);
@@ -137,6 +129,7 @@ public class LinkService {
         return toResponse(trackedLink);
     }
 
+    @CacheEvict(cacheNames = LINKS_CACHE_NAME, key = "#chatId")
     @Transactional
     public LinkResponse replaceTags(long chatId, long linkId, ReplaceLinkTagsRequest request) {
         ensureChatExists(chatId);

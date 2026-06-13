@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.bot.KafkaNotificationSender;
 import backend.academy.linktracker.scrapper.properties.OutboxProperties;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.bot", name = "transport", havingValue = "KAFKA", matchIfMissing = true)
 public class NotificationOutboxRelay {
 
@@ -19,17 +21,6 @@ public class NotificationOutboxRelay {
     private final NotificationOutboxRepository repository;
     private final KafkaNotificationSender sender;
     private final Optional<HttpNotificationPublisher> fallbackSender;
-
-    public NotificationOutboxRelay(
-            OutboxProperties properties,
-            NotificationOutboxRepository repository,
-            KafkaNotificationSender sender,
-            Optional<HttpNotificationPublisher> fallbackSender) {
-        this.properties = properties;
-        this.repository = repository;
-        this.sender = sender;
-        this.fallbackSender = fallbackSender;
-    }
 
     @Scheduled(fixedDelayString = "${app.outbox.interval:5s}")
     public void publishBatch() {

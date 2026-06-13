@@ -28,9 +28,15 @@ public class LinksCacheConfiguration {
                 .serializeValuesWith(
                         SerializationPair.fromSerializer(new JacksonJsonRedisSerializer<>(ListLinksResponse.class)));
 
-        return RedisCacheManager.builder(connectionFactory)
+        RedisCacheManager redisCacheManager = RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(cacheConfiguration)
                 .withCacheConfiguration(LINKS_CACHE_NAME, cacheConfiguration)
                 .build();
+
+        if (!properties.getClientSide().isEnabled()) {
+            return redisCacheManager;
+        }
+
+        return new ClientSideLinksCacheManager(redisCacheManager, properties);
     }
 }

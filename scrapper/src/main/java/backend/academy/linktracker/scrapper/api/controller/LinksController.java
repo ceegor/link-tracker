@@ -5,8 +5,9 @@ import backend.academy.linktracker.scrapper.api.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.api.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.api.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.api.dto.ReplaceLinkTagsRequest;
-import backend.academy.linktracker.scrapper.domain.service.CachedLinkService;
+import backend.academy.linktracker.scrapper.domain.service.LinkService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,16 +20,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/links")
 public class LinksController {
 
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
-    private final CachedLinkService linkService;
-
-    public LinksController(CachedLinkService linkService) {
-        this.linkService = linkService;
-    }
+    private final LinkService linkService;
 
     @GetMapping
     public ResponseEntity<ListLinksResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
