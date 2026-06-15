@@ -5,9 +5,9 @@ import com.example.notification.BotNotificationEvent;
 import com.example.notification.NotificationPriority;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -30,7 +30,9 @@ public class UpdateGroupingService {
 
         synchronized (bufferLock) {
             for (Long chatId : event.getTgChatIds()) {
-                bufferedByChatId.computeIfAbsent(chatId, ignored -> new ArrayList<>()).add(update);
+                bufferedByChatId
+                        .computeIfAbsent(chatId, ignored -> new ArrayList<>())
+                        .add(update);
             }
         }
     }
