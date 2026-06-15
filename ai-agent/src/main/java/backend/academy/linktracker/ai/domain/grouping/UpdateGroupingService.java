@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,8 @@ import org.springframework.stereotype.Component;
 public class UpdateGroupingService {
 
     private final ProcessedUpdatePublisher publisher;
-    private final Map<Long, List<BufferedUpdate>> bufferedByChatId = new ConcurrentHashMap<>();
+    private final Object bufferLock = new Object();
+    private final Map<Long, List<BufferedUpdate>> bufferedByChatId = new HashMap<>();
 
     public void accept(String key, BotNotificationEvent event) {
         if (event.getTgChatIds() == null || event.getTgChatIds().isEmpty()) {
@@ -25,19 +26,23 @@ public class UpdateGroupingService {
             return;
         }
 
-        for (Long chatId : event.getTgChatIds()) {
-            bufferedByChatId.compute(chatId, (ignored, updates) -> {
-                List<BufferedUpdate> safeUpdates = updates == null ? new ArrayList<>() : updates;
-                safeUpdates.add(new BufferedUpdate(key, event));
-                return safeUpdates;
-            });
+        BufferedUpdate update = new BufferedUpdate(key, event);
+
+        synchronized (bufferLock) {
+            for (Long chatId : event.getTgChatIds()) {
+                bufferedByChatId.computeIfAbsent(chatId, ignored -> new ArrayList<>()).add(update);
+            }
         }
     }
 
     @Scheduled(fixedDelayString = "${app.ai-agent.grouping.window-ms:30000}")
     public void flush() {
-        Map<Long, List<BufferedUpdate>> snapshot = new ConcurrentHashMap<>(bufferedByChatId);
-        bufferedByChatId.clear();
+        Map<Long, List<BufferedUpdate>> snapshot = new HashMap<>();
+
+        synchronized (bufferLock) {
+            bufferedByChatId.forEach((chatId, updates) -> snapshot.put(chatId, List.copyOf(updates)));
+            bufferedByChatId.clear();
+        }
 
         snapshot.forEach(this::publishGroup);
     }
