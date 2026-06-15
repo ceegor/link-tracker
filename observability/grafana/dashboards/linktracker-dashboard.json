@@ -1045,7 +1045,7 @@
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.50,\r\n  sum by (scope_type, le) (\r\n    rate(request_duration_ms_bucket{application=\"scrapper\",scope=\"external_source\"}[5m])\r\n  )\r\n)",
                                             "interval": "",
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p50 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
@@ -1067,7 +1067,7 @@
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.95,\r\n  sum by (scope_type, le) (\r\n    rate(request_duration_ms_bucket{application=\"scrapper\",scope=\"external_source\"}[5m])\r\n  )\r\n)",
                                             "instant": false,
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p95 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
@@ -1089,7 +1089,7 @@
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.99,\r\n  sum by (scope_type, le) (\r\n    rate(request_duration_ms_bucket{application=\"scrapper\",scope=\"external_source\"}[5m])\r\n  )\r\n)",
                                             "instant": false,
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p99 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
@@ -1207,7 +1207,7 @@
                                         "spec": {
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.50,\r\n  sum by (scope_type, le) (\r\n    rate(command_duration_ms_bucket{application=\"bot\",scope=\"command\"}[5m])\r\n  )\r\n)",
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p50 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
@@ -1229,7 +1229,7 @@
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.95,\r\n  sum by (scope_type, le) (\r\n    rate(command_duration_ms_bucket{application=\"bot\",scope=\"command\"}[5m])\r\n  )\r\n)",
                                             "instant": false,
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p95 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
@@ -1251,7 +1251,7 @@
                                             "editorMode": "code",
                                             "expr": "histogram_quantile(\r\n  0.99,\r\n  sum by (scope_type, le) (\r\n    rate(command_duration_ms_bucket{application=\"bot\",scope=\"command\"}[5m])\r\n  )\r\n)",
                                             "instant": false,
-                                            "legendFormat": "__auto",
+                                            "legendFormat": "p99 {{scope_type}}",
                                             "range": true
                                         },
                                         "version": "v0"
