@@ -286,6 +286,25 @@ services:
 
         printf 'yes\n' | valkey-cli --cluster create valkey-node-1:7001 valkey-node-2:7002 valkey-node-3:7003 --cluster-replicas 0
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: link-tracker-prometheus
+    ports:
+      - "9099:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: link-tracker-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+
 
 
 
@@ -297,3 +316,4 @@ volumes:
   valkey_1_data:
   valkey_2_data:
   valkey_3_data:
+  grafana_data:

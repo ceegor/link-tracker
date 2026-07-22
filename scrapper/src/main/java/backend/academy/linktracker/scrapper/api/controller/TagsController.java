@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.api.dto.ListTagsResponse;
 import backend.academy.linktracker.scrapper.api.dto.RenameTagRequest;
 import backend.academy.linktracker.scrapper.api.dto.TagResponse;
 import backend.academy.linktracker.scrapper.domain.service.TagService;
+import backend.academy.linktracker.scrapper.metrics.ScrapperMetrics;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,16 +27,20 @@ public class TagsController {
     private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
     private final TagService tagService;
+    private final ScrapperMetrics metrics;
 
     @GetMapping
     public ResponseEntity<ListTagsResponse> getAll(@RequestHeader(TG_CHAT_HEADER) long chatId) {
-        return ResponseEntity.ok(tagService.getTags(chatId));
+        metrics.incrementApiRequests("tags_get");
+        return ResponseEntity.ok(metrics.recordRequestDuration("database", "tags", () -> tagService.getTags(chatId)));
     }
 
     @PostMapping
     public ResponseEntity<TagResponse> create(
             @RequestHeader(TG_CHAT_HEADER) long chatId, @Valid @RequestBody CreateTagRequest request) {
-        return ResponseEntity.ok(tagService.createTag(chatId, request));
+        metrics.incrementApiRequests("tags_post");
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "tags", () -> tagService.createTag(chatId, request)));
     }
 
     @PutMapping("/{tagId}")
@@ -43,12 +48,15 @@ public class TagsController {
             @RequestHeader(TG_CHAT_HEADER) long chatId,
             @PathVariable long tagId,
             @Valid @RequestBody RenameTagRequest request) {
-        return ResponseEntity.ok(tagService.renameTag(chatId, tagId, request));
+        metrics.incrementApiRequests("tags_put");
+        return ResponseEntity.ok(
+                metrics.recordRequestDuration("database", "tags", () -> tagService.renameTag(chatId, tagId, request)));
     }
 
     @DeleteMapping("/{tagId}")
     public ResponseEntity<Void> delete(@RequestHeader(TG_CHAT_HEADER) long chatId, @PathVariable long tagId) {
-        tagService.deleteTag(chatId, tagId);
+        metrics.incrementApiRequests("tags_delete");
+        metrics.recordRequestDuration("database", "tags", () -> tagService.deleteTag(chatId, tagId));
         return ResponseEntity.ok().build();
     }
 }

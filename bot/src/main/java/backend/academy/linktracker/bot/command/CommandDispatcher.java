@@ -1,9 +1,12 @@
 package backend.academy.linktracker.bot.command;
 
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class CommandDispatcher {
 
     public static final String UNKNOWN_COMMAND_MESSAGE =
@@ -11,11 +14,7 @@ public class CommandDispatcher {
 
     private final CommandParser parser;
     private final CommandRegistry registry;
-
-    public CommandDispatcher(CommandParser parser, CommandRegistry registry) {
-        this.parser = parser;
-        this.registry = registry;
-    }
+    private final BotMetrics metrics;
 
     public Optional<String> dispatch(String text, long chatId, long userId) {
         var parsedOpt = parser.parse(text);
@@ -24,6 +23,7 @@ public class CommandDispatcher {
         }
 
         var parsed = parsedOpt.orElseThrow();
+        metrics.incrementCommandRequest(parsed.name());
         var ctx = new CommandContext(chatId, userId, text, parsed.args());
 
         var commandOpt = registry.find(parsed.name());
@@ -32,7 +32,6 @@ public class CommandDispatcher {
         }
 
         var command = commandOpt.orElseThrow();
-        var response = command.handle(ctx);
-        return Optional.of(response);
+        return metrics.recordCommandDuration("command", parsed.name(), () -> Optional.of(command.handle(ctx)));
     }
 }

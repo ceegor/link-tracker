@@ -154,6 +154,50 @@ ls -1 scrapper/target/*.jar
 - Scrapper по умолчанию работает на `8081`
 - PostgreSQL по умолчанию на `55432`
 
+## Docker-образы приложений
+
+Перед сборкой Docker-образов нужно собрать jar-файлы приложений:
+
+**Windows**
+
+```shell
+mvnw.cmd -pl scrapper,bot,ai-agent -am package -DskipTests
+```
+
+**Linux/macOS**
+
+```bash
+./mvnw -pl scrapper,bot,ai-agent -am package -DskipTests
+```
+
+Сборка Docker-образов из корня репозитория:
+
+```shell
+docker build -f docker/scrapper.Dockerfile -t link-tracker-scrapper:hw10 .
+docker build -f docker/bot.Dockerfile -t link-tracker-bot:hw10 .
+docker build -f docker/ai-agent.Dockerfile -t link-tracker-ai-agent:hw10 .
+```
+
+Проверка собранных образов:
+
+```shell
+docker images | findstr link-tracker
+```
+
+Пример публикации образов в Docker Registry:
+
+```shell
+docker tag link-tracker-scrapper:hw10 <registry>/link-tracker-scrapper:hw10
+docker tag link-tracker-bot:hw10 <registry>/link-tracker-bot:hw10
+docker tag link-tracker-ai-agent:hw10 <registry>/link-tracker-ai-agent:hw10
+
+docker push <registry>/link-tracker-scrapper:hw10
+docker push <registry>/link-tracker-bot:hw10
+docker push <registry>/link-tracker-ai-agent:hw10
+```
+
+`<registry>` - адрес Docker Registry, например Docker Hub или GitLab Container Registry.
+
 ## Проверка вручную в Telegram
 
 1. Откройте Telegram и найдите бота по username, который вы задали в BotFather.

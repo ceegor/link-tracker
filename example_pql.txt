@@ -1,0 +1,98 @@
+# LinkTracker HW10 PromQL examples
+
+# Request rate by application, method, uri and status.
+sum by (application, method, uri, status) (
+  rate(http_server_requests_seconds_count{application=~"$application"}[5m])
+)
+
+# Error rate by application and HTTP status.
+sum by (application, status) (
+  rate(http_server_requests_seconds_count{application=~"$application",status=~"5.."}[5m])
+)
+
+# HTTP average duration by application and uri.
+sum by (application, uri) (
+  rate(http_server_requests_seconds_sum{application=~"$application"}[5m])
+)
+/
+sum by (application, uri) (
+  rate(http_server_requests_seconds_count{application=~"$application"}[5m])
+)
+
+# JVM memory used by application and memory area.
+sum by (application, area) (
+  jvm_memory_used_bytes{application=~"$application"}
+)
+
+# Incoming Telegram requests per second by request type.
+sum by (request_type) (
+  rate(telegram_requests_total{application="bot"}[5m])
+)
+
+# Processed bot commands per second by command.
+sum by (command) (
+  rate(command_requests_total{application="bot"}[5m])
+)
+
+# Active monitored links by source.
+# Homework name: links_on_track_total. Exported gauge name: links_on_track.
+links_on_track{application="scrapper"}
+
+# Scrapper scrape duration p50 by external source.
+histogram_quantile(
+  0.50,
+  sum by (scope_type, le) (
+    rate(request_duration_ms_bucket{application="scrapper",scope="external_source"}[5m])
+  )
+)
+
+# Scrapper scrape duration p95 by external source.
+histogram_quantile(
+  0.95,
+  sum by (scope_type, le) (
+    rate(request_duration_ms_bucket{application="scrapper",scope="external_source"}[5m])
+  )
+)
+
+# Scrapper scrape duration p99 by external source.
+histogram_quantile(
+  0.99,
+  sum by (scope_type, le) (
+    rate(request_duration_ms_bucket{application="scrapper",scope="external_source"}[5m])
+  )
+)
+
+# Bot command duration p50 by command.
+histogram_quantile(
+  0.50,
+  sum by (scope_type, le) (
+    rate(command_duration_ms_bucket{application="bot",scope="command"}[5m])
+  )
+)
+
+# Bot command duration p95 by command.
+histogram_quantile(
+  0.95,
+  sum by (scope_type, le) (
+    rate(command_duration_ms_bucket{application="bot",scope="command"}[5m])
+  )
+)
+
+# Bot command duration p99 by command.
+histogram_quantile(
+  0.99,
+  sum by (scope_type, le) (
+    rate(command_duration_ms_bucket{application="bot",scope="command"}[5m])
+  )
+)
+
+# Incoming Scrapper API requests per second by source.
+sum by (source) (
+  rate(api_requests_total{application="scrapper"}[5m])
+)
+
+# Sent notifications per second.
+sum (
+  rate(sent_notification_total{application="bot"}[5m])
+)
+or vector(0)
